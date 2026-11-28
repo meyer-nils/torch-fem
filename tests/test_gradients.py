@@ -367,13 +367,16 @@ def _build_lee_frame(thickness: torch.Tensor | float = 3.0) -> Planar:
     return frame
 
 
-def test_arc_length_gradients_match_finite_differences_through_the_snap_back():
+@pytest.mark.parametrize("constraint", ["cylindrical", "spherical"])
+def test_arc_length_gradients_match_finite_differences_through_the_snap_back(
+    constraint,
+):
     frame = _build_lee_frame()
     column = frame.nodes[frame.elements].mean(1)[:, 1] < 119.0
     thickness = torch.full((frame.n_elem,), 3.0, requires_grad=True)
     frame = _build_lee_frame(thickness)
     u, _, _, _, _, lam = frame.solve_arc_length(
-        0.9, 16, differentiable_parameters=thickness
+        0.9, 16, constraint=constraint, differentiable_parameters=thickness
     )
     gradient = torch.autograd.grad(lam[-1], thickness)[0]
 
@@ -385,7 +388,13 @@ def test_arc_length_gradients_match_finite_differences_through_the_snap_back():
     # Thickening only the column changes the path, not just its load scale
     def loss(value: float) -> float:
         field = torch.where(column, value, 3.0)
-        return float(_build_lee_frame(field).solve_arc_length(0.9, 16)[-1][-1])
+        path = _build_lee_frame(field).solve_arc_length(0.9, 16, constraint=constraint)
+        return float(path[-1][-1])
 
     reference = _central_difference(loss, 3.0, 1e-3)
     assert torch.isclose(gradient[column].sum(), torch.tensor(reference), rtol=1e-4)
+
+
+def test_arc_length_rejects_unknown_constraint():
+    with pytest.raises(ValueError, match="constraint"):
+        _build_lee_frame().solve_arc_length(0.9, 1, constraint="elliptic")

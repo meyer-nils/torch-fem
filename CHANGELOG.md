@@ -5,11 +5,13 @@
 ### Added
 - `solve_arc_length(...)` traces the equilibrium path of a mechanics model under a load factor scaling `forces`, following it through limit points and snap-backs. As in Abaqus Riks, the step length follows from the load factor increment of the first step.
 - New example `basic/planar/lee_frame.ipynb` tracing the snap-back of the Lee frame with arc-length control.
+- `solve_arc_length(..., constraint="spherical")` adds the load factor increment to the arc length, scaled by the first tangent so it has the units of displacement.
 - `IsotropicDamagePlaneStrain`, `IsotropicDamagePlaneStress` and `IsotropicDamage1D` take `eq_strain="mises"`, evaluated on the full strain tensor that their kinematics imply.
 
 ### Changed
 - `linear_to_quadratic(...)` numbers the mid-side nodes the same on CPU and CUDA, so their IDs on CPU change.
 - A `Shell` raises if `thickness` or `n_simpson` is passed beside a `Laminate`, which it silently ignored.
+- **Breaking:** `newton_solve(...)` takes the previous load factor `lam_prev` after `state_prev`, appended to the `prev` tuple of the residual callback when not `None`. Callers that pass parameters add `None` before them.
 
 ## Version 0.14.2 - November 11 2026
 
