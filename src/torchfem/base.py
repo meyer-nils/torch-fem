@@ -1222,12 +1222,13 @@ class Mechanics(FEM, ABC):
     def solve_harmonic(
         self,
         omega: Tensor,
-        damping: float | Tensor = 0.0,
+        loss_factor: float | Tensor = 0.0,
         rayleigh: tuple[float, float] | None = None,
         forces: Tensor | None = None,
-        method: str | None = None,
+        method: str | None = "direct",
         preconditioner: str | None = None,
         stol: float = 1e-10,
+        **kwargs,
     ) -> Tensor:
         r"""Compute the steady-state harmonic response via direct dynamic solve.
 
@@ -1238,42 +1239,29 @@ class Mechanics(FEM, ABC):
         $$\left(\mathbf{K} - \Omega^2 \mathbf{M} + i \Omega \mathbf{C}\right)
         \mathbf{U}(\Omega) = \mathbf{F}_0$$
 
-        The complex system $\mathbf{Z} \mathbf{U} = \mathbf{F}_0$ is transformed into
-        a real-equivalent $2 \times 2$ block system:
-
-        $$\begin{bmatrix}
-        \mathbf{Z}_R & -\mathbf{Z}_I \\
-        \mathbf{Z}_I & \mathbf{Z}_R
-        \end{bmatrix}
-        \begin{bmatrix}
-        \mathbf{U}_R \\
-        \mathbf{U}_I
-        \end{bmatrix}
-        =
-        \begin{bmatrix}
-        \mathbf{F}_0 \\
-        \mathbf{0}
-        \end{bmatrix}$$
-
-        where $\mathbf{Z}_R = \mathbf{K} - \Omega^2 \mathbf{M}$ and
-        $\mathbf{Z}_I = \Omega \mathbf{C} + \eta \mathbf{K}$
-        (with structural loss $\eta$).
-        Exact sensitivities with respect to material stiffness $E$, density $\rho$,
-        and geometry/thickness are evaluated via the adjoint sparse solver operator
+        The complex system is mapped to a real-equivalent block system and solved
+        with ``differentiable_sparse_solve``, providing exact adjoint sensitivities
         without modal truncation.
+
+        Note:
+            Prescribed non-zero values in ``self.displacements`` are ignored;
+            boundary constraints are treated as homogeneous (zero displacement).
+            ``method="direct"`` is the default, which is unconditionally robust
+            across resonance frequencies where the dynamic stiffness matrix is
+            indefinite. ``method="bicgstab"`` is also supported for memory-constrained
+            large models below resonance.
 
         Args:
             omega: Excitation angular frequencies [rad/s] with shape `[n_freq]`
                 or scalar tensor.
-            damping: Structural / hysteretic loss factor $\eta$ scaling the stiffness
-                matrix ($\mathbf{Z}_I = \eta \mathbf{K}$). Defaults to 0.0.
+            loss_factor: Structural / hysteretic loss factor $\eta$ scaling the
+                stiffness matrix ($\mathbf{Z}_I = \eta \mathbf{K}$). Defaults to 0.0.
             rayleigh: Optional Rayleigh damping parameters `(alpha, beta)` where
-                $\mathbf{C} = \alpha \mathbf{M} + \beta \mathbf{K}$, yielding
-                $\mathbf{Z}_I = \Omega (\alpha \mathbf{M} + \beta \mathbf{K})$.
+                $\mathbf{C} = \alpha \mathbf{M} + \beta \mathbf{K}$.
             forces: External force amplitudes with shape `[n_nod, n_dof_per_node]`.
                 Defaults to `self.forces`.
-            method: Sparse linear solver method (e.g. ``"direct"``, ``"cg"``,
-                ``"bicgstab"``). Defaults to automatic selection.
+            method: Sparse linear solver method (``"direct"`` or ``"bicgstab"``).
+                Defaults to ``"direct"``.
             preconditioner: Preconditioner for iterative methods.
             stol: Convergence tolerance for the linear solver. Defaults to 1e-10.
 
@@ -1282,26 +1270,21 @@ class Mechanics(FEM, ABC):
             `[n_freq, n_nod, n_dof_per_node]` (or `[n_nod, n_dof_per_node]`
             for scalar `omega`).
         """
+        if "damping" in kwargs:
+            loss_factor = kwargs.pop("damping")
+        if kwargs:
+            raise TypeError(f"Unexpected keyword argument(s): {list(kwargs.keys())}")
+
         if (omega < 0.0).any():
             raise ValueError("Excitation frequencies must be non-negative.")
 
         con = torch.nonzero(self.constraints.ravel(), as_tuple=False).ravel()
+        diag_con = self.diag_map[con]
         k_e = self.k0()
         m_e = self.integrate_mass()
 
-        # Pre-assemble unconstrained CSR value vectors once
-        val_k = torch.zeros(self.col.numel(), device=k_e.device, dtype=k_e.dtype)
-        val_k.index_add_(0, self.k_map, k_e.ravel())
-
-        val_m = torch.zeros(self.col.numel(), device=m_e.device, dtype=m_e.dtype)
-        val_m.index_add_(0, self.k_map, m_e.ravel())
-
-        # Constrained degree-of-freedom mask and diagonal indices
-        constrained = torch.zeros(self.n_dofs, dtype=torch.bool, device=k_e.device)
-        constrained[con] = True
-        row = torch.repeat_interleave(constrained, self.crow.diff())
-        mask = row | constrained[self.col]
-        diag_con = self.diag_map[con]
+        val_k = self.assemble_matrix(k_e, con).values()
+        val_m = self.assemble_matrix(m_e, con).values()
 
         # Viscous Rayleigh damping contribution: C = alpha * M + beta * K
         val_c = None
@@ -1313,7 +1296,7 @@ class Mechanics(FEM, ABC):
         f_val = self.forces if forces is None else forces
         if f_val.shape != (self.n_nod, self.n_dof_per_node):
             raise ValueError("Forces must have shape [n_nod, n_dof_per_node].")
-        f_vec = f_val.ravel().clone()
+        f_vec = f_val.ravel().to(dtype=k_e.dtype).clone()
         f_vec[con] = 0.0
         b_block = torch.cat([f_vec, torch.zeros_like(f_vec)])
 
@@ -1328,24 +1311,25 @@ class Mechanics(FEM, ABC):
 
         squeeze_freq = omega.ndim == 0
         w = omega.reshape(-1)
+        solver_method = "direct" if method is None else method
         results = []
 
         for Om in w:
+            Om_val = Om.to(dtype=k_e.dtype)
+
             # Real dynamic stiffness: K - Omega^2 * M
-            val_R = (val_k - (Om**2) * val_m).clone()
-            val_R[mask] = 0.0
+            val_R = (val_k - (Om_val**2) * val_m).clone()
             val_R[diag_con] = 1.0
 
             # Imaginary impedance: Omega * C + eta * K
             if val_c is not None:
-                val_I = (Om * val_c).clone()
+                val_I = (Om_val * val_c).clone()
             else:
                 val_I = torch.zeros_like(val_k)
 
-            if isinstance(damping, Tensor) or damping != 0.0:
-                val_I = val_I + damping * val_k
+            if isinstance(loss_factor, Tensor) or loss_factor != 0.0:
+                val_I = val_I + loss_factor * val_k
 
-            val_I[mask] = 0.0
             val_I[diag_con] = 0.0
 
             vals = torch.cat([val_R, -val_I, val_I, val_R])
@@ -1356,7 +1340,7 @@ class Mechanics(FEM, ABC):
                 A_block,
                 b_block,
                 stol=stol,
-                method=method,
+                method=solver_method,
                 preconditioner=preconditioner,
             )
             u_R = u_block[:N]
