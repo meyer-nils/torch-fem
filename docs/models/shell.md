@@ -11,7 +11,9 @@
             - solve
             - integrate_surface_load
             - plot
+            - solve_arc_length
             - solve_modes
+            - solve_harmonic
 
 ## ShellHeat
 

@@ -10,7 +10,9 @@
             - __init__
             - solve
             - plot
+            - solve_arc_length
             - solve_modes
+            - solve_harmonic
 
 ## PlanarHeat
 
