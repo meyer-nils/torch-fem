@@ -1465,10 +1465,9 @@ class Mechanics(FEM, ABC):
         loss_factor: float | Tensor = 0.0,
         rayleigh: tuple[float, float] | None = None,
         forces: Tensor | None = None,
-        method: str | None = "direct",
+        method: str = "direct",
         preconditioner: str | None = None,
         stol: float = 1e-10,
-        **kwargs,
     ) -> Tensor:
         r"""Compute the steady-state harmonic response via direct dynamic solve.
 
@@ -1510,11 +1509,6 @@ class Mechanics(FEM, ABC):
             `[n_freq, n_nod, n_dof_per_node]` (or `[n_nod, n_dof_per_node]`
             for scalar `omega`).
         """
-        if "damping" in kwargs:
-            loss_factor = kwargs.pop("damping")
-        if kwargs:
-            raise TypeError(f"Unexpected keyword argument(s): {list(kwargs.keys())}")
-
         if (omega < 0.0).any():
             raise ValueError("Excitation frequencies must be non-negative.")
 
@@ -1536,7 +1530,7 @@ class Mechanics(FEM, ABC):
         f_val = self.forces if forces is None else forces
         if f_val.shape != (self.n_nod, self.n_dof_per_node):
             raise ValueError("Forces must have shape [n_nod, n_dof_per_node].")
-        f_vec = f_val.ravel().to(dtype=k_e.dtype).clone()
+        f_vec = f_val.ravel().clone()
         f_vec[con] = 0.0
         b_block = torch.cat([f_vec, torch.zeros_like(f_vec)])
 
@@ -1551,19 +1545,16 @@ class Mechanics(FEM, ABC):
 
         squeeze_freq = omega.ndim == 0
         w = omega.reshape(-1)
-        solver_method = "direct" if method is None else method
         results = []
 
         for Om in w:
-            Om_val = Om.to(dtype=k_e.dtype)
-
             # Real dynamic stiffness: K - Omega^2 * M
-            val_R = (val_k - (Om_val**2) * val_m).clone()
+            val_R = (val_k - (Om**2) * val_m).clone()
             val_R[diag_con] = 1.0
 
             # Imaginary impedance: Omega * C + eta * K
             if val_c is not None:
-                val_I = (Om_val * val_c).clone()
+                val_I = (Om * val_c).clone()
             else:
                 val_I = torch.zeros_like(val_k)
 
@@ -1580,7 +1571,7 @@ class Mechanics(FEM, ABC):
                 A_block,
                 b_block,
                 stol=stol,
-                method=solver_method,
+                method=method,
                 preconditioner=preconditioner,
             )
             u_R = u_block[:N]

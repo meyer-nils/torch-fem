@@ -25,9 +25,9 @@ def test_harmonic_scalar_and_vector_frequency():
     assert u_scalar.shape == (model.n_nod, 2)
     assert u_scalar.dtype == torch.complex128
 
-    # 2. Vector of frequencies input (testing kwargs compatibility with damping=)
+    # 2. Vector of frequencies input
     omegas = torch.tensor([5.0e3, 1.0e4, 2.0e4])
-    u_vector = model.solve_harmonic(omegas, damping=0.02)
+    u_vector = model.solve_harmonic(omegas, loss_factor=0.02)
     assert u_vector.shape == (3, model.n_nod, 2)
     assert u_vector.dtype == torch.complex128
     assert torch.allclose(u_vector[1], u_scalar, atol=1e-12)
