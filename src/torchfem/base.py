@@ -1433,6 +1433,8 @@ class Mechanics(FEM, ABC):
 
         $$\\mathbf{K}\\boldsymbol{\\phi} = \\omega^2 \\mathbf{M}\\boldsymbol{\\phi}$$
 
+        Gradients follow from plain autograd, without `differentiable_parameters`.
+
         Args:
             n_modes: Number of eigenpairs to compute.
 
@@ -1483,6 +1485,8 @@ class Mechanics(FEM, ABC):
         $\Omega$. The system is solved as a real block system of twice the size,
         without modal truncation. Constrained degrees of freedom are held at
         zero, whatever `displacements` prescribes.
+
+        Gradients follow from plain autograd, without `differentiable_parameters`.
 
         Args:
             omega: Excitation angular frequencies in rad per time, a scalar or

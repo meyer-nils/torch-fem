@@ -78,6 +78,8 @@ If no listed tensor requires a gradient, the results are detached and contribute
 
 A tensor computed from the actual design variables, such as a modulus field `E = net(x)` predicted by a neural network, may be listed in their place, and autograd carries its gradient on to them. Listing both would count their shared path twice, so `solve(...)` raises.
 
+The same holds for `solve_arc_length(...)` and `Assembly.solve(...)`. The linear analyses `solve_modes(...)` and `solve_harmonic(...)` take no such argument, because their matrices are assembled with plain autograd and every tensor that requires a gradient is tracked.
+
 
 
 ## Neural field example
