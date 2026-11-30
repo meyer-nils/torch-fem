@@ -159,7 +159,7 @@ which is assembled by adding the entries of each element stiffness matrix $\math
 
 Degrees of freedom constrained on the essential boundary remain part of this system: their values are set directly to the prescribed displacements, and their equations are replaced by trivial identities by zeroing the corresponding stiffness entries within the fixed sparsity pattern and placing ones on the diagonal.
 
-### Solution procedure
+## Solution procedure
 
 In the general nonlinear case, the discretized problem is a root-finding problem for the residual
 
@@ -177,7 +177,7 @@ is solved with the tangent stiffness $\mathbf{K}$ assembled from the algorithmic
 
 If an increment does not converge within `max_iter` iterations, it is cut back: the increment is subdivided and retried from the last converged state, and the substep is grown again after each success. Results are always reported at the requested increments $\lambda_n$, so the subdivision changes only the internal load path.
 
-#### Viscous stabilization
+### Viscous stabilization
 
 Locally unstable problems such as buckling or snap-through have a singular or indefinite tangent stiffness and stall the Newton-Raphson iterations. The `alpha` argument of `solve()` damps them with a viscous force
 
@@ -189,7 +189,7 @@ where $\Delta \mathbf{u}/\Delta \lambda$ is the nodal velocity with respect to t
 
 The viscous forces vanish as the solution approaches a stable equilibrium, so a sufficiently small $\alpha$ barely perturbs the result. To verify this, the dissipated energy is accumulated per increment in `model.stabilization_energy` (the Abaqus `ALLSD` output) and should stay small compared to the strain energy. The default $\alpha = 0$ disables stabilization.
 
-#### Second gradient regularization
+### Second gradient regularization
 
 The very soft fictitious material of third medium contact distorts excessively before contact. The `hessian_modulus` argument of `solve()` regularizes it with the energy
 
@@ -199,7 +199,7 @@ $$
 
 whose constant element matrix `integrate_hessian()` builds from the second derivatives of quadratic shape functions, including the curvature of curved elements. The [third medium contact example](examples/basic/planar/third_medium_contact.html) shows its use.
 
-#### Linear solvers
+### Linear solvers
 
 The sparse system of each Newton iteration is solved either directly, by factorizing $\mathbf{K}$, or iteratively, by a Krylov method that needs no more than the product $\mathbf{K} \mathbf{v}$. The `method` argument of `solve()` names the algorithm (`"direct"`, `"cg"`, `"bicgstab"`) and `preconditioner` names what accelerates it (`"amg"`, `"jacobi"`, `"none"`).
 
@@ -212,6 +212,14 @@ Left at their default `None`, both are resolved per solve. A factorization costs
 | Larger, CUDA with AmgX | `cg` or `bicgstab` | `amg` | AmgX |
 | Larger, CUDA without AmgX | `cg` or `bicgstab` | `jacobi` | PyTorch |
 
-!!! info
+### Analysis types
 
-    All solution operators in *torch-fem* are differentiable: instead of differentiating through individual Newton or solver iterations, gradients are computed with adjoint methods derived from the implicit function theorem. See [Differentiability](differentiability.md) for details.
+Each analysis type has its own solve method on the model.
+
+| Method | Mechanics / Heat | Use it for | Notes |
+| --- | :---: | --- | --- |
+| `solve()` | ✓ / ✓ | Static equilibrium or steady conduction with a monotonically rising load path. A linear model converges in one iteration. | Linear solver selected as described above. |
+| `solve_arc_length()` | ✓ / – | Equilibrium paths through limit points, as in the snap-back of the [Lee frame](examples/basic/planar/lee_frame.html). | Direct linear solver, since the system is unsymmetric. |
+| `solve_modes()` | ✓ / – | Natural frequencies $\omega$ and [mode shapes](examples/basic/planar/modal.html) $\boldsymbol{\phi}$ from $\mathbf{K} \cdot \boldsymbol{\phi} = \omega^2 \mathbf{M} \cdot \boldsymbol{\phi}$ with the mass matrix $\mathbf{M}$. | Gradients for the eigenvalues only, the mode shapes are detached. |
+| `solve_harmonic()` | ✓ / – | [Complex displacement amplitudes](examples/basic/planar/harmonic.html) $\mathbf{U}$ under a harmonic load $\mathbf{f} e^{i \Omega t}$ from $(\mathbf{K} - \Omega^2 \mathbf{M} + i \Omega \mathbf{C}) \cdot \mathbf{U} = \mathbf{f}$ for each excitation frequency $\Omega$, with the damping matrix $\mathbf{C}$. | Direct linear solver by default, since the system is indefinite above the first natural frequency. |
+| `time_integration()` | – / ✓ | [Transient heat conduction](examples/basic/planar/thermal_transient.html), integrated implicitly in time. | Linear solver selected as described above. |

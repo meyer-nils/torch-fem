@@ -143,6 +143,8 @@ where the first argument `u` visualizes the deformed configuration, while `node_
 </figure>
 
 
+Other analyses, such as modal, harmonic or arc-length analysis, have their own solve methods, listed under [analysis types](theory.md#analysis-types).
+
 ### Automatic differentiation 
 
 A central feature of *torch-fem* is differentiability. Since the full formulation is implemented in PyTorch, scalar response quantities can be differentiated with respect to model parameters using `torch.autograd`.

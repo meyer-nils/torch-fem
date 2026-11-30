@@ -21,10 +21,10 @@ def IBOF_closure(A2: Tensor) -> Tensor:
         https://doi.org/10.5281/zenodo.7305587
 
     Args:
-        A2 (torch.tensor): Second order fiber orientation tensor (shape: 3x3)
+        A2 (torch.tensor): Second order fiber orientation tensor (shape: ...x3x3)
 
     Returns:
-        torch.tensor: Fourth order fiber orientation tensor (shape: 3x3x3x3)
+        torch.tensor: Fourth order fiber orientation tensor (shape: ...x3x3x3x3)
     """
 
     # second invariant
@@ -191,12 +191,13 @@ def symm(A4: Tensor) -> Tensor:
         https://doi.org/10.5281/zenodo.7305587
 
     Args:
-        A4 (Tensor): Input tensor (shape Nx3x3x3x3)
+        A4 (Tensor): Input tensor (shape ...x3x3x3x3)
 
     Returns:
         Tensor: Symmetrized output tensor
     """
-    B4 = torch.stack([torch.permute(A4, (0, *p)) for p in permutations([1, 2, 3, 4])])
+    batch = range(A4.ndim - 4)
+    B4 = torch.stack([A4.permute(*batch, *p) for p in permutations([-4, -3, -2, -1])])
     return B4.sum(dim=0) / 24
 
 
