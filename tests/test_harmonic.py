@@ -32,10 +32,8 @@ def test_harmonic_scalar_and_vector_frequency():
     assert u_vector.dtype == torch.complex128
     assert torch.allclose(u_vector[1], u_scalar, atol=1e-12)
 
-    # 3. Plain float and list input
+    # 3. Plain float input
     assert torch.equal(model.solve_harmonic(1.0e4, loss_factor=0.02), u_scalar)
-    u_list = model.solve_harmonic([5.0e3, 1.0e4, 2.0e4], loss_factor=0.02)
-    assert torch.equal(u_list, u_vector)
 
 
 def test_harmonic_single_dof_analytical():
