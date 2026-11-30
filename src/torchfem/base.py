@@ -1466,53 +1466,42 @@ class Mechanics(FEM, ABC):
         omega: float | Tensor,
         loss_factor: float | Tensor = 0.0,
         rayleigh: tuple[float, float] | None = None,
-        forces: Tensor | None = None,
         stol: float = 1e-10,
         method: Literal["direct", "bicgstab"] = "direct",
         preconditioner: Literal["amg", "jacobi", "none"] | None = None,
         device: str | None = None,
     ) -> Tensor:
-        r"""Compute the steady-state harmonic response via direct dynamic solve.
+        r"""Solve the steady-state response to a harmonic load.
 
-        Solves the frequency-domain dynamic stiffness equation for the complex
-        displacement response $\mathbf{U}(\Omega)$ under harmonic excitation
-        $\mathbf{F}_0 e^{i \Omega t}$:
+        Solves the dynamic stiffness equation
 
         $$\left(\mathbf{K} - \Omega^2 \mathbf{M} + i \Omega \mathbf{C}\right)
-        \mathbf{U}(\Omega) = \mathbf{F}_0$$
+        \cdot \mathbf{U} = \mathbf{f}$$
 
-        The complex system is mapped to a real-equivalent block system and solved
-        with ``differentiable_sparse_solve``, providing exact adjoint sensitivities
-        without modal truncation.
-
-        Note:
-            Prescribed non-zero values in ``self.displacements`` are ignored;
-            boundary constraints are treated as homogeneous (zero displacement).
-            ``method="direct"`` is the default, which is unconditionally robust
-            across resonance frequencies where the dynamic stiffness matrix is
-            indefinite. ``method="bicgstab"`` is also supported for memory-constrained
-            large models below resonance.
+        for the complex displacement amplitudes $\mathbf{U}$ under the load
+        $\mathbf{f} e^{i \Omega t}$ of `forces` at each excitation frequency
+        $\Omega$. The system is solved as a real block system of twice the size,
+        without modal truncation. Constrained degrees of freedom are held at
+        zero, whatever `displacements` prescribes.
 
         Args:
-            omega: Excitation angular frequencies [rad/s] with shape `[n_freq]`
-                or a scalar.
-            loss_factor: Structural / hysteretic loss factor $\eta$ scaling the
-                stiffness matrix ($\mathbf{Z}_I = \eta \mathbf{K}$). Defaults to 0.0.
-            rayleigh: Optional Rayleigh damping parameters `(alpha, beta)` where
+            omega: Excitation angular frequencies in rad per time, a scalar or
+                with shape [n_freq].
+            loss_factor: Structural loss factor $\eta$, which adds the imaginary
+                stiffness $i \eta \mathbf{K}$.
+            rayleigh: Rayleigh damping parameters `(alpha, beta)` of
                 $\mathbf{C} = \alpha \mathbf{M} + \beta \mathbf{K}$.
-            forces: External force amplitudes with shape `[n_nod, n_dof_per_node]`.
-                Defaults to `self.forces`.
             stol: Tolerance used by iterative linear solvers.
-            method: Linear solver method. The block system is not symmetric,
-                which rules out `"cg"`.
+            method: Linear solver method. The system is indefinite above the
+                first natural frequency and not symmetric, which rules out
+                `"cg"`. `"bicgstab"` saves memory on a large model below it.
             preconditioner: Preconditioner for an iterative method, chosen by
                 device and available backends when omitted.
             device: Optional device hint for the linear solver backend.
 
         Returns:
-            Complex displacement tensor with shape
-            `[n_freq, n_nod, n_dof_per_node]` (or `[n_nod, n_dof_per_node]`
-            for scalar `omega`).
+            Complex displacement amplitudes with shape [n_freq, n_nod,
+                n_dof_per_node], without the leading axis for a scalar `omega`.
         """
         omega = torch.as_tensor(omega, dtype=torch.get_default_dtype())
         if (omega < 0.0).any():
@@ -1533,10 +1522,7 @@ class Mechanics(FEM, ABC):
             val_c = alpha * val_m + beta * val_k
 
         # Right-hand side force vector
-        f_val = self.forces if forces is None else forces
-        if f_val.shape != (self.n_nod, self.n_dof_per_node):
-            raise ValueError("Forces must have shape [n_nod, n_dof_per_node].")
-        f_vec = f_val.ravel().clone()
+        f_vec = self.forces.ravel().clone()
         f_vec[con] = 0.0
         b_block = torch.cat([f_vec, torch.zeros_like(f_vec)])
 

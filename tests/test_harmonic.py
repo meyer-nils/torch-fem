@@ -123,25 +123,6 @@ def test_harmonic_zero_frequency_matches_static():
     )
 
 
-def test_harmonic_forces_override():
-    nodes, elements = rect_quad(3, 3, 1.0, 1.0)
-    material = IsotropicElasticityPlaneStress(E=210e3, nu=0.3, rho=7.8e-9)
-    model = Planar(nodes, elements, material, thickness=0.01)
-    model.constraints[model.nodes[:, 0] == 0.0, :] = True
-    model.forces[:] = 0.0
-
-    custom_forces = torch.zeros_like(model.forces)
-    custom_forces[-1, 0] = 75.0
-
-    u = model.solve_harmonic(
-        torch.tensor(1.0e4), loss_factor=0.02, forces=custom_forces
-    )
-    assert u.abs().max() > 0.0
-
-    with pytest.raises(ValueError, match="Forces must have shape"):
-        model.solve_harmonic(torch.tensor(1.0e4), forces=torch.zeros(5, 5))
-
-
 def test_harmonic_negative_frequency_raises():
     nodes, elements = rect_quad(3, 3, 1.0, 1.0)
     material = IsotropicElasticityPlaneStress(E=210e3, nu=0.3, rho=7.8e-9)
