@@ -89,6 +89,22 @@ def test_modes_match_the_dense_eigenvalues(build):
     assert torch.allclose(omega_sq, torch.tensor(reference), rtol=1e-8)
 
 
+def test_mode_gradients_scale_with_stiffness_and_density():
+    """ω² is proportional to E/ρ, so dω²/dE = ω²/E and dω²/dρ = -ω²/ρ."""
+    E_, rho = torch.tensor(E, requires_grad=True), torch.tensor(RHO, requires_grad=True)
+    nodes, elements = rect_quad(5, 3, 2.0, 1.0)
+    material = IsotropicElasticityPlaneStress(E=E_, nu=NU, rho=rho)
+    model = Planar(nodes, elements, material)
+    model.constraints[nodes[:, 0] == 0.0] = True
+
+    omega_sq, _ = model.solve_modes(3)
+
+    for value in omega_sq:
+        dE, drho = torch.autograd.grad(value, (E_, rho), retain_graph=True)
+        assert torch.isclose(dE, value / E, rtol=1e-8)
+        assert torch.isclose(drho, -value / RHO, rtol=1e-8)
+
+
 @each_model
 def test_harmonic_response_matches_the_dense_complex_solve(build):
     model = build()

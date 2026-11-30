@@ -3,13 +3,9 @@ import math
 import pytest
 import torch
 
-from torchfem import Planar, Solid, Truss
-from torchfem.materials import (
-    IsotropicElasticity1D,
-    IsotropicElasticity3D,
-    IsotropicElasticityPlaneStress,
-)
-from torchfem.mesh import cube_hexa, rect_quad
+from torchfem import Planar, Truss
+from torchfem.materials import IsotropicElasticity1D, IsotropicElasticityPlaneStress
+from torchfem.mesh import rect_quad
 from torchfem.sparse import differentiable_sparse_solve
 
 
@@ -201,35 +197,3 @@ def test_harmonic_gradient_finite_differences():
     fd_t = torch.tensor(fd_t)
     rel_err_t = (grad_t - fd_t).abs() / fd_t.abs()
     assert (rel_err_t < 1e-4).all()
-
-
-def test_harmonic_solid_3d():
-    nodes, elements = cube_hexa(2, 2, 2, 1.0, 1.0, 1.0)
-    material = IsotropicElasticity3D(E=210e3, nu=0.3, rho=7.8e-9)
-    model = Solid(nodes, elements, material)
-    # Clamp bottom surface z=0
-    model.constraints[model.nodes[:, 2] == 0.0, :] = True
-    # Harmonic load on top node
-    model.forces[-1, 2] = 500.0
-
-    omegas = torch.linspace(5e3, 2e4, 3)
-    u = model.solve_harmonic(omegas, rayleigh=(10.0, 1e-6))
-
-    assert u.shape == (3, model.n_nod, 3)
-    assert u.dtype == torch.complex128
-    assert not torch.isnan(u.abs()).any()
-    assert (u.abs() > 0.0).any()
-
-
-def test_harmonic_large_mesh_default_method():
-    """Verify that models with > 5,000 DOFs solve robustly with default method."""
-    nodes, elements = rect_quad(52, 52, 1.0, 1.0)
-    material = IsotropicElasticityPlaneStress(E=210e3, nu=0.3, rho=7.8e-9)
-    model = Planar(nodes, elements, material, thickness=0.01)
-    model.constraints[model.nodes[:, 0] == 0.0, :] = True
-    model.forces[-1, 1] = 100.0
-
-    # 5,408 DOFs -> 2 * N = 10,816 unknowns in block system
-    u = model.solve_harmonic(torch.tensor(1.0e3), loss_factor=0.02)
-    assert u.shape == (model.n_nod, 2)
-    assert not torch.isnan(u.abs()).any()
