@@ -1467,9 +1467,10 @@ class Mechanics(FEM, ABC):
         loss_factor: float | Tensor = 0.0,
         rayleigh: tuple[float, float] | None = None,
         forces: Tensor | None = None,
-        method: str = "direct",
-        preconditioner: str | None = None,
         stol: float = 1e-10,
+        method: Literal["direct", "bicgstab"] = "direct",
+        preconditioner: Literal["amg", "jacobi", "none"] | None = None,
+        device: str | None = None,
     ) -> Tensor:
         r"""Compute the steady-state harmonic response via direct dynamic solve.
 
@@ -1501,10 +1502,12 @@ class Mechanics(FEM, ABC):
                 $\mathbf{C} = \alpha \mathbf{M} + \beta \mathbf{K}$.
             forces: External force amplitudes with shape `[n_nod, n_dof_per_node]`.
                 Defaults to `self.forces`.
-            method: Sparse linear solver method (``"direct"`` or ``"bicgstab"``).
-                Defaults to ``"direct"``.
-            preconditioner: Preconditioner for iterative methods.
-            stol: Convergence tolerance for the linear solver. Defaults to 1e-10.
+            stol: Tolerance used by iterative linear solvers.
+            method: Linear solver method. The block system is not symmetric,
+                which rules out `"cg"`.
+            preconditioner: Preconditioner for an iterative method, chosen by
+                device and available backends when omitted.
+            device: Optional device hint for the linear solver backend.
 
         Returns:
             Complex displacement tensor with shape
@@ -1574,6 +1577,7 @@ class Mechanics(FEM, ABC):
                 A_block,
                 b_block,
                 stol=stol,
+                device=device,
                 method=method,
                 preconditioner=preconditioner,
             )
