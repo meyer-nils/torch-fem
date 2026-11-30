@@ -5,6 +5,7 @@
 ### Added
 - `Mechanics.solve_harmonic(...)` computes steady-state harmonic response via direct dynamic solve, supporting Rayleigh and structural loss damping with exact adjoint sensitivities.
 - `solve_arc_length(...)` traces the equilibrium path of a mechanics model under a load factor scaling `forces`, following it through limit points and snap-backs. As in Abaqus Riks, the step length follows from the load factor increment of the first step.
+- New example `basic/planar/harmonic.ipynb` sweeping the excitation frequency of a cantilever beam with `solve_harmonic(...)`.
 - New example `basic/planar/lee_frame.ipynb` tracing the snap-back of the Lee frame with arc-length control.
 - `IsotropicDamagePlaneStrain`, `IsotropicDamagePlaneStress` and `IsotropicDamage1D` take `eq_strain="mises"`, evaluated on the full strain tensor that their kinematics imply.
 

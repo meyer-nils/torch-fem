@@ -78,6 +78,10 @@ All examples are Jupyter notebooks from the [examples directory](https://github.
 
     [![Modal analysis](images/examples/basic/planar/modal.png)](examples/basic/planar/modal.html)
 
+-   **Harmonic response**
+
+    [![Harmonic response](images/examples/basic/planar/harmonic.png)](examples/basic/planar/harmonic.html)
+
 -   **Static heat conduction**
 
     [![Static heat conduction](images/examples/basic/planar/thermal_static.png)](examples/basic/planar/thermal_static.html)
