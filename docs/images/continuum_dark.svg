@@ -1,0 +1,59 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 700 360" font-family="STIX Two Text, Times New Roman, serif" font-size="22">
+  <defs>
+    <marker id="fg" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,1 L10,5 L0,9 Z" fill="#e6e6e6"/>
+    </marker>
+    <marker id="red" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,1 L10,5 L0,9 Z" fill="#d9534f"/>
+    </marker>
+  </defs>
+
+  <!-- Reference configuration -->
+  <path d="M130,160 C120,100 180,60 240,70 C300,80 320,110 310,160 C300,210 270,240 220,235 C170,230 140,210 130,160 Z"
+        fill="#e6e6e6" fill-opacity="0.08" stroke="#e6e6e6" stroke-width="2"/>
+  <!-- Essential boundary -->
+  <path d="M220,235 C170,230 140,210 130,160" fill="none" stroke="#2a7fd4" stroke-width="5" stroke-linecap="round"/>
+
+  <!-- Deformed configuration -->
+  <path d="M430,150 C425,95 480,50 550,65 C620,80 650,120 635,170 C620,220 580,245 525,235 C470,225 435,205 430,150 Z"
+        fill="none" stroke="#e6e6e6" stroke-width="1.5" stroke-dasharray="7 5"/>
+
+  <!-- Coordinate system -->
+  <g stroke="#e6e6e6" stroke-width="2" marker-end="url(#fg)">
+    <line x1="60" y1="330" x2="120" y2="330"/>
+    <line x1="60" y1="330" x2="60" y2="270"/>
+  </g>
+
+  <!-- Position vectors and displacement -->
+  <g stroke="#e6e6e6" stroke-width="1.5" marker-end="url(#fg)">
+    <line x1="60" y1="330" x2="213" y2="162"/>
+    <line x1="60" y1="330" x2="527" y2="151"/>
+    <line x1="215" y1="160" x2="526" y2="150"/>
+  </g>
+  <circle cx="215" cy="160" r="3.5" fill="#e6e6e6"/>
+  <circle cx="530" cy="150" r="3.5" fill="#e6e6e6"/>
+
+  <!-- Tractions -->
+  <g stroke="#d9534f" stroke-width="2" marker-end="url(#red)">
+    <line x1="158.8" y1="88.8" x2="140" y2="55"/>
+    <line x1="176.9" y1="77.9" x2="160" y2="43"/>
+    <line x1="196.1" y1="71.4" x2="180" y2="36"/>
+  </g>
+
+  <!-- Outward normal -->
+  <line x1="301" y1="100" x2="333" y2="76" stroke="#e6e6e6" stroke-width="2" marker-end="url(#fg)"/>
+
+  <!-- Labels -->
+  <g fill="#e6e6e6">
+    <text x="182" y="130">Ω</text>
+    <text x="255" y="52"><tspan>∂Ω</tspan><tspan dy="6" font-size="15" font-style="italic">N</tspan></text>
+    <text x="338" y="76" font-weight="bold">n</text>
+    <text x="132" y="266" font-weight="bold">X</text>
+    <text x="300" y="266" font-weight="bold">x</text>
+    <text x="366" y="145" font-weight="bold">u</text>
+    <text x="126" y="336"><tspan font-weight="bold">e</tspan><tspan dy="6" font-size="15">1</tspan></text>
+    <text x="38" y="266"><tspan font-weight="bold">e</tspan><tspan dy="6" font-size="15">2</tspan></text>
+  </g>
+  <text x="132" y="222" text-anchor="end" fill="#2a7fd4"><tspan>∂Ω</tspan><tspan dy="6" font-size="15" font-style="italic">E</tspan></text>
+  <text x="128" y="42" fill="#d9534f" font-weight="bold">t</text>
+</svg>
