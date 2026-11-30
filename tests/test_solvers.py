@@ -126,3 +126,11 @@ def test_arc_length_follows_the_static_solution_of_a_linear_model(build):
 
     assert torch.isclose(lam[-1], torch.tensor(1.0))
     assert torch.allclose(u, lam[:, None, None] * u_static, rtol=1e-8, atol=1e-14)
+
+
+def test_arc_length_raises_without_forces():
+    model = _planar()
+    model.forces[:] = 0.0
+
+    with pytest.raises(ValueError, match="non-zero forces"):
+        model.solve_arc_length(0.25, 4)

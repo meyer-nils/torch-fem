@@ -1286,6 +1286,8 @@ class Mechanics(FEM, ABC):
 
         con = torch.nonzero(self.constraints.ravel(), as_tuple=False).ravel()
         f_hat = torch.where(self.constraints.ravel(), 0.0, self._neumann.ravel())
+        if not f_hat.any():
+            raise ValueError("Arc-length steps need non-zero forces to scale.")
         zero = torch.zeros(self.n_dofs)
         de0 = torch.zeros_like(self._external_gradient)
 
@@ -1348,7 +1350,7 @@ class Mechanics(FEM, ABC):
                         self.K, f_hat, None, stol, device, "direct"
                     ).norm()
                 )
-                ds = ds_max = float(ds_first)
+                ds = ds_max = float(ds_first.detach())
             sign = 1.0 if du_prev is None or t @ du_prev >= 0.0 else -1.0
             t = torch.cat([t, torch.ones(1)]) / t.norm()
             z0 = torch.cat([torch.zeros(self.n_dofs), lam.detach()[None]])
@@ -1461,7 +1463,7 @@ class Mechanics(FEM, ABC):
 
     def solve_harmonic(
         self,
-        omega: Tensor,
+        omega: float | Tensor,
         loss_factor: float | Tensor = 0.0,
         rayleigh: tuple[float, float] | None = None,
         forces: Tensor | None = None,
@@ -1492,7 +1494,7 @@ class Mechanics(FEM, ABC):
 
         Args:
             omega: Excitation angular frequencies [rad/s] with shape `[n_freq]`
-                or scalar tensor.
+                or a scalar.
             loss_factor: Structural / hysteretic loss factor $\eta$ scaling the
                 stiffness matrix ($\mathbf{Z}_I = \eta \mathbf{K}$). Defaults to 0.0.
             rayleigh: Optional Rayleigh damping parameters `(alpha, beta)` where
@@ -1509,6 +1511,7 @@ class Mechanics(FEM, ABC):
             `[n_freq, n_nod, n_dof_per_node]` (or `[n_nod, n_dof_per_node]`
             for scalar `omega`).
         """
+        omega = torch.as_tensor(omega, dtype=torch.get_default_dtype())
         if (omega < 0.0).any():
             raise ValueError("Excitation frequencies must be non-negative.")
 
