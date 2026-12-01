@@ -1,0 +1,47 @@
+.md-typeset .tag {
+  --c: #6b7280;
+  display: inline-block;
+  padding: 0 0.5em;
+  border-radius: 1em;
+  font-size: 0.6rem;
+  line-height: 1.6;
+  color: var(--c);
+  background: color-mix(in srgb, var(--c) 15%, transparent);
+}
+[data-md-color-scheme="slate"] .md-typeset .tag {
+  color: color-mix(in srgb, var(--c) 55%, white);
+  background: color-mix(in srgb, var(--c) 35%, transparent);
+}
+.md-typeset .tag.physics {
+  --c: #1e40af;
+}
+.md-typeset .tag.analysis {
+  --c: #9a3412;
+}
+.md-typeset .tag.material {
+  --c: #115e59;
+}
+.md-typeset .tag.validated {
+  --c: #166534;
+}
+.md-typeset button.tag {
+  cursor: pointer;
+  margin: 0 0.2em 0.4em 0;
+}
+.md-typeset button.tag.active {
+  color: white;
+  background: var(--c);
+}
+.md-typeset .grid.cards > ul > li[hidden] {
+  display: none;
+}
+#tag-filter div {
+  padding-left: 3.6rem;
+}
+#tag-filter .label {
+  display: inline-block;
+  width: 3.6rem;
+  margin-left: -3.6rem;
+  font-size: 0.65rem;
+  color: var(--md-default-fg-color--light);
+}
