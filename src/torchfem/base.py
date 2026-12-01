@@ -924,6 +924,7 @@ class FEM(ABC):
                         preconditioner,
                         device,
                         *prev,
+                        None,
                         *differentiable_parameters,
                     )
                 except ConvergenceError as err:
@@ -1214,6 +1215,7 @@ class Mechanics(FEM, ABC):
         max_steps: int,
         max_load: float | None = None,
         max_displacement: float | None = None,
+        constraint: Literal["cylindrical", "spherical"] = "cylindrical",
         max_iter: int = 10,
         rtol: float = 1e-8,
         atol: float = 1e-6,
@@ -1229,13 +1231,14 @@ class Mechanics(FEM, ABC):
         """Trace the equilibrium path of a load factor scaling `forces`.
 
         Each step solves for the displacement increment and the total load factor
-        `[du; λ]` under the cylindrical constraint `du·du = Δs²`, so the path is
-        followed through limit points and snap-backs. The predictor follows the
-        tangent `K⁻¹f` in the direction of the previous step. As in Abaqus Riks,
-        Δs follows from the first predictor for the given first load increment.
-        The bordered tangent is not symmetric, so the linear solves are direct.
-        Gradients are those of the path for the cutbacks and predictor
-        directions taken.
+        `[du; λ]` under the cylindrical constraint `du·du = Δs²` or the spherical
+        one `du·du + Δλ² t₀·t₀ = Δs²`, so the path is followed through limit points
+        and snap-backs. The unloaded tangent `t₀ = K₀⁻¹f` gives the load term the
+        units of displacement. The predictor follows the current tangent `K⁻¹f` in
+        the direction of the previous step. As in Abaqus Riks, Δs follows from the
+        first predictor for the given first load increment. The bordered tangent
+        is not symmetric, so the linear solves are direct. Gradients are those of
+        the path for the cutbacks and predictor directions taken.
 
         Args:
             load_increment: Load factor increment of the first step, which sets
@@ -1244,6 +1247,7 @@ class Mechanics(FEM, ABC):
             max_load: Load factor magnitude at which the path ends early.
             max_displacement: Largest displacement component magnitude at which
                 the path ends early.
+            constraint: Arc-length constraint, "cylindrical" or "spherical".
             max_iter: Maximum Newton iterations before a step is cut back.
             rtol: Relative residual tolerance for Newton convergence.
             atol: Absolute residual tolerance for Newton convergence.
@@ -1274,6 +1278,8 @@ class Mechanics(FEM, ABC):
                 "Arc-length steps scale forces only, not prescribed displacements "
                 "or external strains."
             )
+        if constraint not in ("cylindrical", "spherical"):
+            raise ValueError(f"Unknown arc-length constraint '{constraint}'.")
 
         if differentiable_parameters is None:
             differentiable_parameters = ()
@@ -1291,26 +1297,28 @@ class Mechanics(FEM, ABC):
         zero = torch.zeros(self.n_dofs)
         de0 = torch.zeros_like(self._external_gradient)
 
-        def constraint(du: Tensor, ds: Tensor) -> tuple[Tensor, Tensor]:
-            # Cylindrical constraint `du·du = Δs²` and its gradient in du
-            return (du @ du - ds**2) / (2 * ds), du / ds
+        def arc(
+            du: Tensor, dlam: Tensor, ds: Tensor, b: Tensor
+        ) -> tuple[Tensor, Tensor, Tensor]:
+            # Constraint `du·du + b Δλ² = Δs²` and its gradients in du and λ
+            return (du @ du + b * dlam**2 - ds**2) / (2 * ds), du / ds, b * dlam / ds
 
         def residual(
-            ds: Tensor, z: Tensor, i: int, prev: tuple, tangent: bool = True
+            ds: Tensor, b: Tensor, z: Tensor, i: int, prev: tuple, tangent: bool = True
         ) -> tuple[Tensor, Tensor | None]:
-            # The total λ is unknown, so the last step's λ only starts Newton
+            # The last step's λ comes in `prev` so its gradient reaches earlier steps
             du, lam = z[:-1], z[-1]
             r, K = self._residual(
-                zero, zero, de0, None, None, con, du, i, prev, tangent
+                zero, zero, de0, None, None, con, du, i, prev[:4], tangent
             )
-            g, row = constraint(du, ds)
+            g, row, corner = arc(du, lam - prev[4], ds, b)
             res = torch.cat([r - lam * f_hat, g[None]])
-            return res, border(K, -f_hat, row) if tangent else None
+            return res, border(K, -f_hat, row, corner) if tangent else None
 
         newton = (
             f"rtol {rtol:.0e} | atol {atol:.0e} | <={max_iter} it"
             + (" | finite strain" if self.finite_strain else "")
-            + f" | load increment {load_increment:g}"
+            + f" | {constraint} | load increment {load_increment:g}"
         )
         dev = device or self.nodes.device.type
         model = f"{type(self).__name__} | {self.n_elem:,} elem | {self.n_dofs:,} dof"
@@ -1330,7 +1338,7 @@ class Mechanics(FEM, ABC):
 
         self.K = torch.empty(0)
         ds = ds_max = 0.0
-        ds_first = torch.zeros(())
+        ds_first = b = torch.zeros(())
         du_prev = None
         for n in range(1, max_steps + 1):
             report.begin(n, float(lam.detach()))
@@ -1343,23 +1351,23 @@ class Mechanics(FEM, ABC):
                 self.K.detach(), f_hat.detach(), None, stol, device, "direct"
             )[0]
             if n == 1:
-                # Δs carries the gradient of the first tangent into every step
-                ds_first = (
-                    load_increment
-                    * differentiable_sparse_solve(
-                        self.K, f_hat, None, stol, device, "direct"
-                    ).norm()
+                # Δs and b carry the gradient of the first tangent into every step
+                t0 = differentiable_sparse_solve(
+                    self.K, f_hat, None, stol, device, "direct"
                 )
+                if constraint == "spherical":
+                    b = t0 @ t0
+                ds_first = load_increment * (t0 @ t0 + b).sqrt()
                 ds = ds_max = float(ds_first.detach())
             sign = 1.0 if du_prev is None or t @ du_prev >= 0.0 else -1.0
-            t = torch.cat([t, torch.ones(1)]) / t.norm()
+            t = torch.cat([t, torch.ones(1)]) / (t @ t + b.detach()).sqrt()
             z0 = torch.cat([torch.zeros(self.n_dofs), lam.detach()[None]])
 
-            prev = tuple(keep(x) for x in (u_cur, grad_cur, flux_cur, state_cur))
+            prev = tuple(keep(x) for x in (u_cur, grad_cur, flux_cur, state_cur, lam))
             for cutbacks in range(max_cutbacks + 1):
                 try:
                     z = newton_solve(
-                        partial(residual, ds_first * (ds / ds_max)),
+                        partial(residual, ds_first * (ds / ds_max), b),
                         z0 + sign * ds * t,
                         torch.empty(0),
                         max_iter,

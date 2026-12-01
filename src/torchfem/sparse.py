@@ -118,8 +118,8 @@ def _rows(crow: Tensor) -> Tensor:
     )
 
 
-def border(K: Tensor, col: Tensor, row: Tensor) -> Tensor:
-    """The CSR matrix `[[K, col], [rowᵀ, 0]]`, `K` bordered by one row and column."""
+def border(K: Tensor, col: Tensor, row: Tensor, corner: Tensor) -> Tensor:
+    """The CSR matrix `[[K, col], [rowᵀ, corner]]`, `K` bordered by a row and column."""
     n = K.shape[0]
     with torch.device(K.device):
         end = torch.full((n + 1,), n)
@@ -131,7 +131,7 @@ def border(K: Tensor, col: Tensor, row: Tensor) -> Tensor:
             ],
             1,
         )
-        val = torch.cat([K.values(), col, row, torch.zeros(1)])
+        val = torch.cat([K.values(), col, row, corner.reshape(1)])
         A = torch.sparse_coo_tensor(idx, val, (n + 1, n + 1))
     return A.coalesce().to_sparse_csr()
 
@@ -586,7 +586,8 @@ class NewtonRaphsonAdjoint(Function):
 
     The forward pass performs Newton iterations on the residual callback
     `eval_residual(du, iter, (u_prev, grad_prev, flux_prev, state_prev), tangent)
-    -> (residual, tangent)` and returns the converged increment `du`.
+    -> (residual, tangent)` and returns the converged increment `du`. A given
+    `lam_prev` is appended to that tuple.
 
     In the backward pass, gradients are computed by an implicit adjoint
     relation at the converged state:
@@ -622,6 +623,7 @@ class NewtonRaphsonAdjoint(Function):
         grad_prev: Tensor | None = None,
         flux_prev: Tensor | None = None,
         state_prev: Tensor | None = None,
+        lam_prev: Tensor | None = None,
         *parameters: Tensor,
     ) -> Tensor:
         """Run Newton iterations until the residual meets `rtol` or `atol`.
@@ -648,6 +650,8 @@ class NewtonRaphsonAdjoint(Function):
             grad_prev: Previous increment's gradient (e.g. deformation gradient).
             flux_prev: Previous increment's flux (e.g. stress).
             state_prev: Previous increment's internal state variables.
+            lam_prev: Previous step's load factor, for arc-length constraints, or
+                None.
             *parameters: Explicit tensors that should receive gradients via the
                 implicit adjoint backward.
 
@@ -661,11 +665,13 @@ class NewtonRaphsonAdjoint(Function):
         M = None
         solver = None
         converged_iter = max_iter - 1
+        prev = (u_prev, grad_prev, flux_prev, state_prev)
+        if lam_prev is not None:
+            prev = (*prev, lam_prev)
 
         # Newton-Raphson iterations
         for i in range(max_iter):
             # Evaluate residual and tangent
-            prev = (u_prev, grad_prev, flux_prev, state_prev)
             residual, K = eval_residual(du, i, prev)
 
             # Compute residual norm
@@ -706,9 +712,8 @@ class NewtonRaphsonAdjoint(Function):
         if not (res_norm < rtol * res_norm0 or res_norm < atol):
             raise ConvergenceError("Newton-Raphson iteration did not converge.")
 
-        ctx.save_for_backward(
-            K, du, u_prev, grad_prev, flux_prev, state_prev, *parameters
-        )
+        ctx.save_for_backward(K, du, *prev, *parameters)
+        ctx.n_prev = len(prev)
         ctx.solver_args = (B.detach(), stol, device, method, preconditioner, M)
         ctx.eval_residual = eval_residual
         ctx.converged_iter = converged_iter
@@ -724,10 +729,11 @@ class NewtonRaphsonAdjoint(Function):
         state and chain across load increments.
 
         Returns:
-            `None` for solver arguments, then state and parameter gradients.
+            `None` for solver arguments, then state, `lam_prev` and parameter
+                gradients.
         """
-        K, du, u_prev, grad_prev, flux_prev, state_prev, *parameters = ctx.saved_tensors
-        prev = (u_prev, grad_prev, flux_prev, state_prev)
+        K, du, *saved = ctx.saved_tensors
+        prev, parameters = saved[: ctx.n_prev], saved[ctx.n_prev :]
 
         # `K.t()` is a CSC view of the same arrays, not a transposed copy.
         lambda_, _, solver, _ = sparse_solve(K.t(), grad_outputs[0], *ctx.solver_args)
@@ -750,6 +756,8 @@ class NewtonRaphsonAdjoint(Function):
         )
         # The gradient for `du` itself is not returned; the rest are the state
         # gradients that chain across increments, then the parameters.
+        if ctx.n_prev == 4:
+            grads = (*grads[:5], None, *grads[5:])
         return (*(None,) * 11, *grads[1:])
 
 

@@ -659,6 +659,7 @@ class Assembly:
                 preconditioner,
                 device,
                 *prev,
+                None,
                 *differentiable_parameters,
             )
 
