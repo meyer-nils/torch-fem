@@ -1215,7 +1215,7 @@ class Mechanics(FEM, ABC):
         max_steps: int,
         max_load: float | None = None,
         max_displacement: float | None = None,
-        constraint: str = "cylindrical",
+        constraint: Literal["cylindrical", "spherical"] = "cylindrical",
         max_iter: int = 10,
         rtol: float = 1e-8,
         atol: float = 1e-6,
@@ -1306,7 +1306,7 @@ class Mechanics(FEM, ABC):
         def residual(
             ds: Tensor, b: Tensor, z: Tensor, i: int, prev: tuple, tangent: bool = True
         ) -> tuple[Tensor, Tensor | None]:
-            # The last step's λ comes in `prev`, so the adjoint stops at that step
+            # The last step's λ comes in `prev` so its gradient reaches earlier steps
             du, lam = z[:-1], z[-1]
             r, K = self._residual(
                 zero, zero, de0, None, None, con, du, i, prev[:4], tangent
