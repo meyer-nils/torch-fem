@@ -397,4 +397,4 @@ def test_arc_length_gradients_match_finite_differences_through_the_snap_back(
 
 def test_arc_length_rejects_unknown_constraint():
     with pytest.raises(ValueError, match="constraint"):
-        _build_lee_frame().solve_arc_length(0.9, 1, constraint="elliptic")
+        _build_lee_frame().solve_arc_length(0.9, 1, constraint="elliptic")  # type: ignore[arg-type]
