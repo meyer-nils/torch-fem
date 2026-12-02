@@ -16,11 +16,9 @@ dist
 *.npy
 *.npz
 
-# VTU and INP files except for the ones in the folder data 
+# VTU files except for the ones in the folder data
 *.vtu
 !src/torchfem/data/*.vtu
-*.inp
-!src/torchfem/data/*.inp
 
 # Documentation
 site
