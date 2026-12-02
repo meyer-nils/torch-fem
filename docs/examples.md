@@ -71,7 +71,7 @@ All examples are Jupyter notebooks from the [examples directory](https://github.
 
     [![Cantilever beams](images/examples/basic/planar/cantilever.png)](examples/basic/planar/cantilever.html)
 
-    <span class="tag physics">mechanics</span> <span class="tag analysis">newton</span> <span class="tag material">elastic</span>
+    <span class="tag physics">mechanics</span> <span class="tag analysis">newton</span> <span class="tag material">elastic</span> <span class="tag validated">Abaqus</span>
 
 -   **Plasticity in a plate with hole**
 
@@ -95,13 +95,13 @@ All examples are Jupyter notebooks from the [examples directory](https://github.
 
     [![Snap-through of a cylindrical roof](images/examples/basic/planar/snap_through.png)](examples/basic/planar/snap_through.html)
 
-    <span class="tag physics">mechanics</span> <span class="tag analysis">arc-length</span> <span class="tag material">hyperelastic</span>
+    <span class="tag physics">mechanics</span> <span class="tag analysis">arc-length</span> <span class="tag material">hyperelastic</span> <span class="tag validated">Abaqus</span>
 
 -   **Snap-back of the Lee frame**
 
     [![Snap-back of the Lee frame](images/examples/basic/planar/lee_frame.png)](examples/basic/planar/lee_frame.html)
 
-    <span class="tag physics">mechanics</span> <span class="tag analysis">arc-length</span> <span class="tag material">hyperelastic</span> <span class="tag validated">literature</span>
+    <span class="tag physics">mechanics</span> <span class="tag analysis">arc-length</span> <span class="tag material">hyperelastic</span> <span class="tag validated">Abaqus</span> <span class="tag validated">literature</span>
 
 -   **Third medium contact**
 
@@ -125,13 +125,13 @@ All examples are Jupyter notebooks from the [examples directory](https://github.
 
     [![Static heat conduction](images/examples/basic/planar/thermal_static.png)](examples/basic/planar/thermal_static.html)
 
-    <span class="tag physics">thermal</span> <span class="tag analysis">newton</span>
+    <span class="tag physics">thermal</span> <span class="tag analysis">newton</span> <span class="tag validated">Abaqus</span>
 
 -   **Transient heat conduction**
 
     [![Transient heat conduction](images/examples/basic/planar/thermal_transient.png)](examples/basic/planar/thermal_transient.html)
 
-    <span class="tag physics">thermal</span> <span class="tag analysis">transient</span>
+    <span class="tag physics">thermal</span> <span class="tag analysis">transient</span> <span class="tag validated">Abaqus</span>
 
 </div>
 
@@ -173,13 +173,13 @@ All examples are Jupyter notebooks from the [examples directory](https://github.
 
     [![Composite overwrapped pressure vessel](images/examples/basic/shell/copv.png)](examples/basic/shell/copv.html)
 
-    <span class="tag physics">mechanics</span> <span class="tag analysis">newton</span> <span class="tag material">orthotropic</span>
+    <span class="tag physics">mechanics</span> <span class="tag analysis">newton</span> <span class="tag material">orthotropic</span> <span class="tag validated">Abaqus</span>
 
 -   **Static heat conduction**
 
     [![Static heat conduction](images/examples/basic/shell/thermal_static.png)](examples/basic/shell/thermal_static.html)
 
-    <span class="tag physics">thermal</span> <span class="tag analysis">newton</span>
+    <span class="tag physics">thermal</span> <span class="tag analysis">newton</span> <span class="tag validated">Abaqus</span>
 
 -   **Plate bending**
 
@@ -281,7 +281,7 @@ All examples are Jupyter notebooks from the [examples directory](https://github.
 
     [![Transient heat conduction](images/examples/basic/solid/thermal_transient.png)](examples/basic/solid/thermal_transient.html)
 
-    <span class="tag physics">thermal</span> <span class="tag analysis">transient</span>
+    <span class="tag physics">thermal</span> <span class="tag analysis">transient</span> <span class="tag validated">Abaqus</span>
 
 </div>
 
@@ -299,7 +299,7 @@ All examples are Jupyter notebooks from the [examples directory](https://github.
 
     [![Bending a plate with a reference point](images/examples/basic/assembly/planar_rp.png)](examples/basic/assembly/planar_rp.html)
 
-    <span class="tag physics">mechanics</span> <span class="tag analysis">newton</span> <span class="tag material">elastic</span>
+    <span class="tag physics">mechanics</span> <span class="tag analysis">newton</span> <span class="tag material">elastic</span> <span class="tag validated">Abaqus</span>
 
 -   **Two solids in thermal contact**
 
