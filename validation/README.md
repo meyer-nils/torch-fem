@@ -25,4 +25,4 @@ Input decks of the Abaqus reference solutions cited in the example notebooks. Ea
 | `solid/finite_strain_linear_C3D8.inp` | `basic/solid/finite_strain.ipynb` |
 | `solid/finite_strain_nlgeom_C3D8.inp` | `basic/solid/finite_strain.ipynb` |
 | `solid/modal_C3D8.inp` | `basic/solid/modal.ipynb` |
-| `solid/rubber_stretch_C3D8R.inp` | `basic/solid/rubber_stretch.ipynb` |
+| `solid/rubber_stretch_C3D8.inp` | `basic/solid/rubber_stretch.ipynb` |
