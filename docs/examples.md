@@ -263,7 +263,7 @@ All examples are Jupyter notebooks from the [examples directory](https://github.
 
     [![Rubber stretch](images/examples/basic/solid/rubber_stretch.png)](examples/basic/solid/rubber_stretch.html)
 
-    <span class="tag physics">mechanics</span> <span class="tag analysis">newton</span> <span class="tag material">hyperelastic</span>
+    <span class="tag physics">mechanics</span> <span class="tag analysis">newton</span> <span class="tag material">hyperelastic</span> <span class="tag validated">Abaqus</span>
 
 -   **Material rotation**
 
