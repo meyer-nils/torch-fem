@@ -8,6 +8,7 @@
 - New example `basic/planar/harmonic.ipynb` sweeping the excitation frequency of a cantilever beam with `solve_harmonic(...)`.
 - New example `basic/planar/lee_frame.ipynb` tracing the snap-back of the Lee frame with arc-length control.
 - New example `optimization/axisymmetric/neural_hardening.ipynb` learning the hardening law of a notched bar with a constrained neural network trained through the solver.
+- New example `optimization/planar/heating_control.ipynb` training a neural network as heating controller with the transient solver in the loop.
 - `solve_arc_length(..., constraint="spherical")` adds the load factor increment to the arc length, scaled by the first tangent so it has the units of displacement.
 - `IsotropicDamagePlaneStrain`, `IsotropicDamagePlaneStress` and `IsotropicDamage1D` take `eq_strain="mises"`, evaluated on the full strain tensor that their kinematics imply.
 

@@ -387,6 +387,12 @@ All examples are Jupyter notebooks from the [examples directory](https://github.
 
     <span class="tag physics">mechanics</span> <span class="tag analysis">newton</span> <span class="tag material">hyperelastic</span> <span class="tag validated">literature</span>
 
+-   **Learning a heating controller**
+
+    [![Learning a heating controller](images/examples/optimization/planar/heating_control.png)](examples/optimization/planar/heating_control.html)
+
+    <span class="tag physics">thermal</span> <span class="tag analysis">transient</span>
+
 </div>
 
 ### Axisymmetric
