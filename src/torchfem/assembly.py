@@ -654,6 +654,7 @@ class Assembly:
                 rtol,
                 atol,
                 stol,
+                self.symmetric_tangent,
                 report,
                 solve_method,
                 preconditioner,

@@ -13,7 +13,9 @@
 
 ### Changed
 - `linear_to_quadratic(...)` numbers the mid-side nodes the same on CPU and CUDA, so their IDs on CPU change.
+- A Newton iteration shortens a step that overshoots the energy minimum along its direction, for models with a symmetric tangent. A plasticity model that needed cutbacks to get past yielding solves with several times fewer iterations.
 - A `Shell` raises if `thickness` or `n_simpson` is passed beside a `Laminate`, which it silently ignored.
+- **Breaking:** `newton_solve(...)` takes `line_search` after `stol`, which enables that step shortening.
 - **Breaking:** `newton_solve(...)` takes the previous load factor `lam_prev` after `state_prev`, appended to the `prev` tuple of the residual callback when not `None`. Callers that pass parameters add `None` before them.
 
 ### Fixed

@@ -615,6 +615,7 @@ class NewtonRaphsonAdjoint(Function):
         rtol: float,
         atol: float,
         stol: float,
+        line_search: bool,
         report: SolveReport | None,
         method: str | None = None,
         preconditioner: str | None = None,
@@ -641,6 +642,8 @@ class NewtonRaphsonAdjoint(Function):
             atol: Absolute residual tolerance.
             stol: Linear-solver tolerance used inside Newton steps for iterative
                 solvers.
+            line_search: Whether to shorten a step that overshoots the energy
+                minimum along its direction, which a symmetric tangent defines.
             report: Optional progress report receiving the iteration residuals.
             method: Sparse backend method name.
             preconditioner: Sparse backend preconditioner name.
@@ -664,23 +667,17 @@ class NewtonRaphsonAdjoint(Function):
         """
         M = None
         solver = None
-        converged_iter = max_iter - 1
+        converged_iter = max_iter
         prev = (u_prev, grad_prev, flux_prev, state_prev)
         if lam_prev is not None:
             prev = (*prev, lam_prev)
 
+        # Residual and tangent of the initial guess
+        residual, K = eval_residual(du, 0, prev)
+        res_norm0 = res_norm = torch.linalg.norm(residual)
+
         # Newton-Raphson iterations
         for i in range(max_iter):
-            # Evaluate residual and tangent
-            residual, K = eval_residual(du, i, prev)
-
-            # Compute residual norm
-            res_norm = torch.linalg.norm(residual)
-
-            # Save initial residual
-            if i == 0:
-                res_norm0 = res_norm
-
             # Report iteration information
             if report is not None:
                 report.iteration(i, res_norm)
@@ -702,7 +699,20 @@ class NewtonRaphsonAdjoint(Function):
             if report is not None:
                 report.linear(iterations)
 
-            du = du - du_i
+            # Shorten a step that overshoots the energy minimum along its direction.
+            # The accepted trial is the evaluation of the next iteration.
+            work = torch.dot(du_i, residual)
+            step = 1.0
+            for _ in range(5):
+                du_try = du - step * du_i
+                residual_try, K = eval_residual(du_try, i + 1, prev)
+                work_try = torch.dot(du_i, residual_try)
+                if not line_search or work <= 0 or work_try >= -0.8 * work:
+                    break
+                secant = torch.nan_to_num(work / (work - work_try), nan=0.5)
+                step *= max(secant.item(), 0.1)
+            du, residual = du_try, residual_try
+            res_norm = torch.linalg.norm(residual)
 
         # A solver is freed by the loop that built it. See `torchfem.amgx`.
         if solver is not None:
@@ -758,7 +768,7 @@ class NewtonRaphsonAdjoint(Function):
         # gradients that chain across increments, then the parameters.
         if ctx.n_prev == 4:
             grads = (*grads[:5], None, *grads[5:])
-        return (*(None,) * 11, *grads[1:])
+        return (*(None,) * 12, *grads[1:])
 
 
 newton_solve = NewtonRaphsonAdjoint.apply

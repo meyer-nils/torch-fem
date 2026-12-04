@@ -6,6 +6,7 @@ from torchfem.materials import (
     HyperelasticPlaneStrain,
     IsotropicElasticity3D,
     IsotropicElasticityPlaneStress,
+    IsotropicPlasticityPlaneStrain,
 )
 from torchfem.mesh import cube_hexa, rect_quad
 from torchfem.sparse import ConvergenceError
@@ -308,3 +309,29 @@ def test_stabilization_works_for_solids():
     # Cumulative dissipation increases monotonically.
     diff = model.stabilization_energy[1:] - model.stabilization_energy[:-1]
     assert torch.all(diff >= 0.0)
+
+
+def test_line_search_spares_the_cutbacks(monkeypatch):
+    """A bar that yields within an increment needs no cutback with a line search."""
+    increments = torch.linspace(0.0, 1.0, 6)
+
+    def solves(symmetric_tangent: bool) -> int:
+        # The line search is applied to symmetric tangents only.
+        monkeypatch.setattr(
+            IsotropicPlasticityPlaneStrain, "symmetric_tangent", symmetric_tangent
+        )
+        material = IsotropicPlasticityPlaneStrain(
+            1000.0, 0.3, lambda q: 1.0 + 10.0 * q, lambda q: 10.0 + 0.0 * q
+        )
+        bar = Planar(*rect_quad(5, 9, 1.0, 2.0), material)
+        top = bar.nodes[:, 1] == 2.0
+        bar.constraints[bar.nodes[:, 0] == 0.0, 0] = True
+        bar.constraints[bar.nodes[:, 1] == 0.0, 1] = True
+        bar.constraints[top, 1] = True
+        bar.displacements[top, 1] = 0.02
+        calls = _count_newton_solves(monkeypatch)
+        bar.solve(increments=increments)
+        return len(calls)
+
+    assert solves(True) == len(increments) - 1
+    assert solves(False) > len(increments) - 1
