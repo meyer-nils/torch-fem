@@ -50,6 +50,7 @@ jobs:
       - name: Convert axisymmetric notebooks to HTML
         run: |
           jupyter nbconvert --to HTML --output-dir site/examples/basic/axisymmetric/ examples/basic/axisymmetric/*.ipynb
+          jupyter nbconvert --to HTML --output-dir site/examples/optimization/axisymmetric/ examples/optimization/axisymmetric/*.ipynb
 
       - name: Convert truss notebooks to HTML
         env:

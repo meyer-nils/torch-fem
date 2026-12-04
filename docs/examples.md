@@ -389,6 +389,18 @@ All examples are Jupyter notebooks from the [examples directory](https://github.
 
 </div>
 
+### Axisymmetric
+
+<div class="grid cards" markdown>
+
+-   **Learning a hardening law**
+
+    [![Learning a hardening law](images/examples/optimization/axisymmetric/neural_hardening.png)](examples/optimization/axisymmetric/neural_hardening.html)
+
+    <span class="tag physics">mechanics</span> <span class="tag analysis">newton</span> <span class="tag material">plastic</span>
+
+</div>
+
 ### Shell
 
 <div class="grid cards" markdown>
