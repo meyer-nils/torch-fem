@@ -363,4 +363,6 @@ Left at their default `None`, both are resolved per solve. A factorization costs
 | Larger, CUDA with AmgX | `cg` or `bicgstab` | `amg` | AmgX |
 | Larger, CUDA without AmgX | `cg` or `bicgstab` | `jacobi` | PyTorch |
 
+The threshold is one compromise for all models, as the true crossover is lower for a solid and higher for a shell. A solid of a few thousand DOF that is solved many times, as in a nonlinear analysis or an optimization, can be faster with `method="cg"`.
+
 How gradients pass through these solves with adjoint equations is described in [Differentiability](differentiability.md).
