@@ -1762,13 +1762,14 @@ class Heat(FEM, ABC):
         method: Literal["direct", "cg", "bicgstab"] | None = None,
         preconditioner: Literal["amg", "jacobi", "none"] | None = None,
         aggregate_integration_points: bool = True,
-        differentiable_parameters: Tensor | Iterable[Tensor] | None = None,
     ) -> tuple[Tensor, Tensor, Tensor, Tensor, Tensor]:
         """Integrate the heat equation in time with implicit increments.
 
         Starts at t=0 from `temperatures` as the initial condition on every node,
         then advances to each requested output time using internal steps of at
         most `delta_t`, holding the constrained nodes at their temperatures.
+        The time steps are unrolled, so every tensor that requires grad receives
+        its gradient.
 
         Args:
             t_output: Requested output times. Results are returned at exactly
@@ -1787,9 +1788,6 @@ class Heat(FEM, ABC):
                 device and available backends when omitted.
             aggregate_integration_points: If True, averages flux, gradient, and
                 state over integration points.
-            differentiable_parameters: Explicit parameters that should receive
-                gradients through implicit solves. Accepts either a single
-                tensor or an iterable of tensors.
 
         Returns:
             Tuple of temperature, internal vector, heat flux, temperature
@@ -1812,19 +1810,21 @@ class Heat(FEM, ABC):
         if (t_output[1:] <= t_output[:-1]).any():
             raise ValueError("t_output must be strictly increasing.")
 
-        # The temperatures are the initial condition, so a solve with every node
-        # constrained yields the heat fluxes and temperature gradients at t=0.
-        bc_constraints = self.constraints.clone()
-        self.constraints[:] = True
-
-        # Restore the constraints even if that solve fails
-        try:
-            temp_eq, f_int_eq, heat_flux_eq, temp_grad_eq, alpha_eq = self.solve(
-                aggregate_integration_points=False,
-                differentiable_parameters=differentiable_parameters,
-            )
-        finally:
-            self.constraints[:] = bc_constraints
+        # The temperatures are the initial condition, whose heat fluxes and
+        # temperature gradients at t=0 follow from the material.
+        temp_eq = self._dirichlet
+        zeros = torch.zeros(self.n_int, self.n_elem, *self.n_flux)
+        _, f_i, temp_grad_eq, heat_flux_eq, alpha_eq = self.integrate_material(
+            torch.zeros_like(temp_eq),
+            zeros,
+            zeros,
+            torch.zeros(self.n_int, self.n_elem, self.n_state),
+            temp_eq.ravel(),
+            self._external_gradient,
+            0,
+            compute_stiffness=False,
+        )
+        f_int_eq = self.assemble_rhs(f_i).reshape(-1, self.n_dof_per_node)
 
         # Knots bound the intervals to subdivide; integration starts at t=0
         # even when it is not requested as an output time.

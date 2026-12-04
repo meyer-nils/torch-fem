@@ -158,19 +158,22 @@ def test_time_integration_matches_the_analytical_slab_solution():
     assert (temperature[-1].ravel()[row] - exact).abs().max() < 0.005 * hot
 
 
-def test_a_failed_initial_solve_restores_the_constraints(monkeypatch):
-    # The initial state is solved with every DOF constrained, which a failure
-    # must not leave behind.
-    plate = _build_heated_plate()
-    constraints = plate.constraints.clone()
+def test_gradients_need_no_declaration():
+    """Initial temperature and material get their gradient without being declared."""
 
-    def failing(*args, **kwargs):
-        raise RuntimeError("initial solve failed")
+    def end_temperature(kappa, scale):
+        nodes, elements = rect_quad(6, 3, 1.0, 0.4)
+        bar = PlanarHeat(nodes, elements, IsotropicConductivity2D(kappa, rho=1.0))
+        bar.temperatures = scale * (1.0 + nodes[:, :1]) ** 2
+        temperature, *_ = bar.time_integration(torch.tensor([0.1]), 0.05)
+        return temperature[-1].mean()
 
-    monkeypatch.setattr(plate, "solve", failing)
-    with pytest.raises(RuntimeError, match="initial solve failed"):
-        plate.time_integration()
-    assert torch.equal(plate.constraints, constraints)
+    x = torch.tensor([1.0, 1.0], requires_grad=True)
+    gradient = torch.autograd.grad(end_temperature(*x), x)[0]
+    for i, step in enumerate(1e-6 * torch.eye(2)):
+        with torch.no_grad():
+            central = end_temperature(*(x + step)) - end_temperature(*(x - step))
+        assert torch.isclose(gradient[i], central / 2e-6, rtol=1e-6, atol=1e-9)
 
 
 def test_convection_matches_the_lumped_capacitance_solution():

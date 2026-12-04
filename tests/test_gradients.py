@@ -255,9 +255,7 @@ def test_time_integration_gradients_match_finite_differences_for_design_field():
     rho = torch.full((n_elem,), rho_0, requires_grad=True)
 
     plate = _build_transient_plate(thickness=rho)
-    temperature, _, _, _, _ = plate.time_integration(
-        T_OUTPUT, DELTA_T, differentiable_parameters=rho
-    )
+    temperature, _, _, _, _ = plate.time_integration(T_OUTPUT, DELTA_T)
     gradient = torch.autograd.grad(temperature.sum(), rho)[0]
 
     def loss(element: int, value: float) -> float:
@@ -278,9 +276,7 @@ def test_time_integration_gradients_match_finite_differences_for_material():
     kappa = torch.tensor(kappa_0, requires_grad=True)
 
     plate = _build_transient_plate(kappa=kappa)
-    temperature, _, _, _, _ = plate.time_integration(
-        T_OUTPUT, DELTA_T, differentiable_parameters=kappa
-    )
+    temperature, _, _, _, _ = plate.time_integration(T_OUTPUT, DELTA_T)
     gradient = torch.autograd.grad(temperature.sum(), kappa)[0]
 
     def loss(value: float) -> float:
@@ -301,9 +297,7 @@ def test_time_integration_gradients_reach_every_output_time():
 
     rho = torch.full((n_elem,), rho_0, requires_grad=True)
     plate = _build_transient_plate(thickness=rho)
-    temperature, _, _, _, _ = plate.time_integration(
-        T_OUTPUT, DELTA_T, differentiable_parameters=rho
-    )
+    temperature, _, _, _, _ = plate.time_integration(T_OUTPUT, DELTA_T)
     gradient = torch.autograd.grad(
         (weights * temperature.sum(dim=1).ravel()).sum(), rho
     )[0]
