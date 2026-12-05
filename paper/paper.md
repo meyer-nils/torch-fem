@@ -6,7 +6,10 @@ tags:
   - finite element method
   - differentiable simulation
   - solid mechanics
+  - heat transfer
   - structural optimization
+  - inverse problems
+  - scientific machine learning
 authors:
   - name: Nils Meyer
     orcid: 0000-0001-6291-6741
