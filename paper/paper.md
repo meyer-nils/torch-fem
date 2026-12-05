@@ -55,6 +55,23 @@ For all of them, the simulation is an ordinary PyTorch operation, so any gradien
 
 # State of the field
 
+We focus on tools usable from Python, where machine learning workflows run.
+Established open-source finite element frameworks such as DOLFINx (FEniCSx) [@baratta2025], Firedrake [@ham2023], SfePy [@cimrman2019], and scikit-fem [@gustafsson2020] solve general weak forms but do not provide gradients of the simulation themselves.
+FElupe [@dutzler2025], covering solid mechanics, heat transfer, and truss elements, and PyTorch-FEA [@liang2023], targeting soft-tissue biomechanics in PyTorch, are closer in scope but use automatic differentiation only to derive forces and tangents, not gradients of the simulation.
+Add-on tools close this gap: the pyadjoint library [@mitusch2019] derives adjoints automatically for Firedrake and, through dolfinx-adjoint, for DOLFINx.
+A dedicated coupling connects Firedrake to PyTorch [@bouziani2023].
+These approaches make existing solvers differentiable but leave the boundary to a machine learning framework described above.
+
+Differentiable solvers written natively in an automatic differentiation framework avoid this boundary.
+General-purpose ones express a problem as a weak form of fields on a mesh: JAX-FEM [@xue2023] in JAX, warp.fem [@macklin2022] in NVIDIA Warp, and TensorMesh, built on the TensorGalerkin assembly [@wen2026], in PyTorch.
+This abstraction covers many PDEs, but structural elements do not fit it naturally, because their nodal unknowns differ from the spatial dimension of the element: a truss carries three-dimensional displacements on a line, and a shell adds rotations on a surface.
+Domain-specific solvers include such elements directly: JAX-SSO [@wu2024] provides beam, truss, and shell elements for linear structural analysis in JAX.
+
+*torch-fem* is differentiable, specific to solid mechanics and heat transfer, and native to PyTorch.
+It provides continuum, truss, and shell elements, path-dependent materials with plasticity and damage, and nonlinear solvers, all as PyTorch operations.
+Contributing these elsewhere would mean working against a weak-form abstraction, porting a NumPy core to an automatic differentiation framework, or crossing from JAX to PyTorch.
+*torch-fem* was also published two years before TensorMesh.
+
 # Software design
 
 # Research impact statement
