@@ -35,11 +35,20 @@ Students who had learned gradient descent with PyTorch [@paszke2019; @ansel2024]
 This design choice has remained the core of the package and explains its name.
 
 Since then, *torch-fem* has grown into a differentiable finite element solver for solid mechanics and heat transfer.
-It solves large nonlinear problems with advanced solvers on CPUs and GPUs.
+It handles large nonlinear problems with advanced solvers on CPUs and GPUs.
 A simulation is an ordinary differentiable PyTorch operation and composes with neural networks like any other layer: a loss on the simulated response propagates back through the simulation to any input, from design variables and material parameters to network weights.
-This makes finite element simulations a building block for gradient-based optimization, inverse problems, and machine learning models with a simulation in the loop.
 
 # Statement of need
+
+Gradient-based optimization, inverse problems, and machine learning models with a simulation in the loop all need gradients of a simulated response with respect to many inputs.
+Finite differences would require an additional simulation per input, whereas the adjoint method computes all of them at a cost independent of their number.
+Commercial finite element tools offer such adjoint-based optimization, but only within the objectives, design variables, and material models their vendors support.
+Outside these limits, researchers must either derive the adjoint by hand, a laborious and error-prone task, or turn to open-source frameworks that automate it (see the next section).
+Even then, coupling the solver to a machine learning framework takes extra work: data crosses framework and device boundaries, and the adjoint must be wrapped as a custom backward pass.
+
+*torch-fem* is designed for researchers in design optimization who explore new objectives and constraints, in material modeling who identify constitutive parameters from experiments, and in scientific machine learning who need a physics-based differentiable simulator instead of a surrogate in the training loop.
+It also serves teaching, where students explore optimization without deriving sensitivities first.
+For all of them, the simulation is an ordinary PyTorch operation, so any gradient-based method applies without extra derivation work, on the same hardware that trains neural networks.
 
 # State of the field
 
@@ -48,8 +57,6 @@ This makes finite element simulations a building block for gradient-based optimi
 # Research impact statement
 
 # AI usage disclosure
-
-# Author contributions
 
 # Acknowledgements
 
