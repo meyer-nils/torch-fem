@@ -74,6 +74,44 @@ Contributing these elsewhere would mean working against a weak-form abstraction,
 
 # Software design
 
+A simulation in *torch-fem* proceeds in load increments (\autoref{fig:newton}).
+Increment $n$ maps the state $\mathbf{s}_{n-1} = (\mathbf{u}_{n-1}, \mathbf{F}_{n-1}, \boldsymbol{\sigma}_{n-1}, \boldsymbol{\alpha}_{n-1})$ of displacements, deformation gradient, stress, and internal variables to $\mathbf{s}_n$, given parameters $\boldsymbol{\theta}$ such as material properties, geometry, or loads.
+In heat transfer, temperature, its gradient, and heat flux take the place of displacements, deformation gradient, and stress.
+In each increment, the material models are evaluated at all integration points, the element contributions are assembled into a sparse system, and Newton iterations drive the residual $\mathbf{r}$ to zero with the tangent $\mathbf{K} = \partial\mathbf{r}/\partial\mathbf{u}_n$.
+
+![Forward and backward pass of the Newton solve in load increment $n$. Blue marks what the autograd graph records: the outline encloses the whole solve as a single node, and everything in grey runs outside the graph.\label{fig:newton}](newton_adjoint.png){ width="13.22cm" }
+
+Each model combines a geometry (solid, planar, axisymmetric, shell, or truss) with a physics (mechanics or heat transfer).
+The geometry defines the kinematics and the degrees of freedom per node, so shells and trusses carry their own unknowns, while the physics defines residual, tangent, and solver once for all geometries.
+Element shape-function derivatives follow from automatic differentiation, so a new element needs its shape functions and quadrature rule but no hand-written derivatives.
+
+All elements and integration points are processed at once as batched tensors.
+This keeps GPUs busy and lets the same code run on CPUs, at the cost of memory: element stiffness matrices exist for all elements at once, so peak memory is reached during element integration rather than in the solver.
+
+The material interface is modeled on Abaqus user materials (UMATs), so existing models can be ported to it.
+A material's `step` function receives the increment of the displacement gradient, the current stress, and the internal state variables, and returns the updated stress $\boldsymbol{\sigma}_n$, state $\boldsymbol{\alpha}_n$, and algorithmic tangent $\mathbb{C}_n$.
+Written in PyTorch, every material is differentiable.
+The user supplies the consistent tangent, except for hyperelastic models, whose tangent follows from automatic differentiation of the strain energy.
+
+The Newton solver is wrapped in a custom autograd function.
+Its forward iterations, each a correction $\mathbf{K}\,\delta\mathbf{u} = -\mathbf{r}$, record no computational graph.
+For a loss $\mathcal{L}$, the backward pass solves one adjoint system $\mathbf{K}^\top\boldsymbol{\lambda} = \partial \mathcal{L}/\partial\mathbf{u}_n$ at the converged state of each increment.
+Autograd then pulls $-\boldsymbol{\lambda}$ back through one residual evaluation, which yields the gradients with respect to $\boldsymbol{\theta}$ and $\mathbf{s}_{n-1}$.
+The gradient with respect to $\mathbf{s}_{n-1}$ continues the backward pass into the previous increment.
+Gradient cost and memory therefore do not grow with the number of Newton iterations.
+
+All linear systems, from Newton corrections to adjoint solves, pass through one sparse solver interface.
+It dispatches to a built-in PyTorch Krylov solver or to non-differentiable backends such as SciPy [@virtanen2020], Intel MKL PARDISO, pyamg [@bell2023], or AmgX [@naumov2015].
+Adjoint solves use the same backend and reuse the tangent and the preconditioner of the forward pass, such as an algebraic multigrid hierarchy.
+Where a linear solve enters the autograd graph directly, as in transient heat transfer, a custom autograd function supplies its backward pass in the same way.
+*torch-fem* thus can use the fastest available solver on each device without requiring differentiable implementations, while the gradient accuracy of iterative solvers is bounded by their tolerance.
+
+\autoref{fig:benchmark} shows the resulting time and peak memory for a forward and backward pass of a linear elastic cube of hexahedral elements.
+Further machines and benchmarks, including heat transfer and nonlinear problems, are in the [documentation](https://meyer-nils.github.io/torch-fem/performance/).
+The Mosaic benchmark suite [@rehmann2026] compares *torch-fem* with other differentiable solvers on gradient accuracy, cost, and memory under a common interface.
+
+![Time (left) and peak memory (right) for setup, forward solve, and backward pass of a linear elastic cube over its degrees of freedom. Dashed lines are CPUs, solid lines GPUs. All runs use conjugate gradients, preconditioned with algebraic multigrid from pyamg on the CPUs and from AmgX on the RTX 4060 Ti, and with Jacobi in the built-in PyTorch solver on the other GPUs.\label{fig:benchmark}](cube_benchmark.png){ width="13.22cm" }
+
 # Research impact statement
 
 # AI usage disclosure

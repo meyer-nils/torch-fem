@@ -1,0 +1,77 @@
+% Compile with lualatex, then export newton_adjoint.png at 300 dpi. Fonts and sizes
+% match the JOSS template, whose captions are \small sans-serif, so include the
+% figure at its natural width.
+\documentclass[10pt,tikz,border=0pt]{standalone}
+\usepackage{amsmath,amssymb}
+\usepackage{fontsetup}
+\renewcommand{\familydefault}{\sfdefault}
+\usetikzlibrary{positioning,arrows.meta,fit,backgrounds,calc}
+\definecolor{accent}{RGB}{31,119,180}
+\definecolor{muted}{gray}{0.45}
+\newcommand{\st}[1]{\mathbf{s}_{#1}}
+
+\begin{document}
+\begin{tikzpicture}[
+    font=\small,
+    >={Stealth[length=1.8mm]},
+    line cap=round,
+    box/.style={draw=black!35, rounded corners=3pt, align=center, fill=white,
+        minimum height=1.6cm, minimum width=2.7cm},
+    solve/.style={box, fill=black!9},
+    graph/.style={box, draw=accent, fill=accent!10},
+    panel/.style={rounded corners=5pt, fill=black!4, inner xsep=2.5mm, inner ysep=3.5mm},
+    note/.style={font=\footnotesize, text=muted},
+    flow/.style={->, draw=black!45},
+    tracked/.style={->, draw=accent, line width=0.9pt},
+    state/.style={font=\small, inner sep=2.5pt},
+  ]
+
+  % Forward pass
+  \node[box] (mat) {materials\\[1pt]$\boldsymbol{\sigma}_n,\ \boldsymbol{\alpha}_n,\ \mathbb{C}_n$\\[1pt]{\footnotesize\color{muted} UMAT-style, batched}};
+  \node[box, right=3.5mm of mat] (asm) {assembly\\[1pt]$\mathbf{K} = \partial\mathbf{r}/\partial\mathbf{u}_n$\\[1pt]{\footnotesize\color{muted} sparse matrix}};
+  \node[solve, right=3.5mm of asm] (sol) {linear solve\\[1pt]$\mathbf{K}\,\delta\mathbf{u} = -\mathbf{r}$\\[1pt]{\footnotesize\color{muted} any backend}};
+  \draw[flow] (mat) -- (asm);
+  \draw[flow] (asm) -- (sol);
+  \coordinate (loop) at ($(asm.south)+(0,-4.5mm)$);
+  \draw[flow, rounded corners=3pt] (sol.south) |- (loop) -| (mat.south);
+  \node[note, fill=black!4, inner sep=1.5pt] at (loop) {Newton iterations, no graph recorded};
+
+  % Backward pass
+  \node[solve, below=20mm of sol] (adj)
+    {adjoint solve\\[1pt]$\mathbf{K}^{\top}\boldsymbol{\lambda} = \partial \mathcal{L}/\partial\mathbf{u}_n$\\[1pt]{\footnotesize\color{muted} once per increment}};
+  \node[graph, fit=(mat.west |- adj.north)(asm.east |- adj.south), inner sep=0pt] (vjp) {};
+  \node[align=center] at (vjp) {autograd\\[1pt]$-\boldsymbol{\lambda}^{\top}\,\partial\mathbf{r}/\partial(\st{n-1},\boldsymbol{\theta})$\\[1pt]{\footnotesize\color{muted} local graph of one residual evaluation}};
+  \draw[flow] (adj) -- (vjp);
+
+  \begin{scope}[on background layer]
+    \node[panel, fit=(mat)(sol)(loop)] (fwd) {};
+    \node[panel, fit=(vjp)(adj)] (bwd) {};
+  \end{scope}
+
+  % Labels
+  \node[anchor=south west, font=\small\bfseries, inner xsep=1mm] (lf) at (fwd.north west) {Forward};
+  \node[anchor=south west, font=\small\bfseries, inner xsep=1mm] (lb) at (bwd.north west) {Backward};
+
+  % The whole solve is one node in the autograd graph
+  \begin{scope}[on background layer]
+    \node[draw=accent, line width=0.9pt, rounded corners=8pt, fit=(lf)(fwd)(bwd),
+      inner xsep=2.5mm, inner ysep=3.5mm] (node) {};
+  \end{scope}
+
+
+  % Edges of the graph: values forward, gradients backward
+  \draw[tracked] ($(node.west)+(-15.5mm,1.2mm)$) -- ($(node.west)+(0,1.2mm)$)
+    node[midway, above, state] {$\st{n-1}$};
+  \draw[tracked] ($(node.west)+(0,-1.2mm)$) -- ($(node.west)+(-15.5mm,-1.2mm)$)
+    node[midway, below, state] {$\partial \mathcal{L}/\partial\st{n-1}$};
+  \draw[tracked] ($(node.east)+(0,1.2mm)$) -- ($(node.east)+(15.5mm,1.2mm)$)
+    node[midway, above, state] {$\st{n}$};
+  \draw[tracked] ($(node.east)+(15.5mm,-1.2mm)$) -- ($(node.east)+(0,-1.2mm)$)
+    node[midway, below, state] {$\partial \mathcal{L}/\partial\st{n}$};
+  \draw[tracked] ($(sol |- node.south)+(-1.2mm,-8mm)$) -- ($(sol |- node.south)+(-1.2mm,0)$)
+    node[midway, left, state] (par) {$\boldsymbol{\theta}$};
+  \draw[tracked] ($(sol |- node.south)+(1.2mm,0)$) -- ($(sol |- node.south)+(1.2mm,-8mm)$)
+    node[midway, right, state] {$\partial \mathcal{L}/\partial\boldsymbol{\theta}$};
+  \node[note, left=0mm of par] {material, geometry, loads};
+\end{tikzpicture}
+\end{document}
