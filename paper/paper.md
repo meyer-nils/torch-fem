@@ -27,7 +27,7 @@ affiliations:
     index: 1
   - name: Karlsruhe Institute of Technology, Germany
     index: 2
-date: 05 December 2026
+date: 06 December 2026
 bibliography: paper.bib
 ---
 
@@ -107,7 +107,7 @@ All linear systems, from Newton corrections to adjoint solves, pass through one 
 It dispatches to a built-in PyTorch Krylov solver or to non-differentiable backends such as SciPy [@virtanen2020], Intel MKL PARDISO, pyamg [@bell2023], or AmgX [@naumov2015].
 Adjoint solves use the same backend and reuse the tangent and the preconditioner of the forward pass, such as an algebraic multigrid hierarchy.
 Where a linear solve enters the autograd graph directly, as in transient heat transfer, a custom autograd function supplies its backward pass in the same way.
-*torch-fem* thus can use the fastest available solver on each device without requiring differentiable implementations, while the gradient accuracy of iterative solvers is bounded by their tolerance.
+*torch-fem* can thus use the fastest available solver on each device without requiring differentiable implementations, while the gradient accuracy of iterative solvers is bounded by their tolerance.
 
 \autoref{fig:benchmark} shows the resulting time and peak memory for a forward and backward pass of a linear elastic cube of hexahedral elements.
 Further machines and benchmarks, including heat transfer and nonlinear problems, are in the [documentation](https://meyer-nils.github.io/torch-fem/performance/).
@@ -134,7 +134,7 @@ Continuous integration runs the test suite on every change to the main branch, e
 
 # Author contributions
 
-N.M. conceived and leads the project, developed most of the software, and wrote the paper.
+N.M. conceived and leads the project, developed most of the software, and prepared the paper.
 C.K. implemented the heat transfer formulation and reviewed the paper.
 J.G. and L.B. applied *torch-fem* in their research, ran benchmarks and validation, and reviewed the paper.
 
@@ -142,6 +142,6 @@ J.G. and L.B. applied *torch-fem* in their research, ran benchmarks and validati
 
 We thank all contributors to *torch-fem*, in particular Andrew Everall for transversely isotropic elasticity and improvements of the sparse solvers, Johann Bouwer for the arc-length solver, Yvan Blanchard for laminate modeling, Chen-Yang Su for homogenization, Ricardo Thisted for images of the example gallery, and Vamshidhar Reddy for the harmonic response analysis.
 The authors gratefully acknowledge the resources on the LiCCA HPC cluster of the University of Augsburg, co-funded by the Deutsche Forschungsgemeinschaft (DFG, German Research Foundation), Project-ID 499211671.
-This work was funded by the Deutsche Forschungsgemeinschaft (DFG, German Research Foundation), Project-ID 549797608, and by the Bavarian State Ministry of Science and the Arts.
+Development of *torch-fem* was funded by the Deutsche Forschungsgemeinschaft (DFG, German Research Foundation), Project-ID 549797608, and by the Bavarian State Ministry of Science and the Arts.
 
 # References
