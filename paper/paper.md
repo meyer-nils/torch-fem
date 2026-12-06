@@ -114,7 +114,7 @@ Where a linear solve enters the autograd graph directly, as in transient heat tr
 \autoref{fig:benchmark} shows the resulting time and peak memory for a forward and backward pass of a linear elastic cube of hexahedral elements.
 Further machines and benchmarks, including heat transfer and nonlinear problems, are in the [documentation](https://meyer-nils.github.io/torch-fem/performance/).
 
-![Time (left) and peak memory (right) for setup, forward solve, and backward pass of a linear elastic cube over its degrees of freedom. Dashed lines are CPUs, solid lines GPUs. All runs use conjugate gradients, preconditioned with algebraic multigrid from pyamg on the CPUs and from AmgX on the RTX 4060 Ti, and with Jacobi in the built-in PyTorch solver on the other GPUs.\label{fig:benchmark}](cube_benchmark.png){ width="13.22cm" }
+![Time (left) and peak memory (right) for setup, forward solve, and backward pass of a linear elastic cube over its degrees of freedom. Dashed lines are CPUs, solid lines GPUs. All runs use the conjugate gradient method of the built-in PyTorch solver, preconditioned with an algebraic multigrid hierarchy from pyamg on the CPUs and with Jacobi on the GPUs.\label{fig:benchmark}](cube_benchmark.png){ width="13.22cm" }
 
 # Research impact statement
 
