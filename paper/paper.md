@@ -125,6 +125,13 @@ Many of the example notebooks are validated against Abaqus reference solutions w
 
 # AI usage disclosure
 
+The authors used GitHub Copilot for code completion throughout development.
+Since June 2026, they have increasingly used Claude Code (Anthropic), mainly with Claude Opus 4.8, 5, and 5.5, to implement changes they designed.
+This includes the AmgX bindings, parts of the solver infrastructure, new models such as the axisymmetric ones, refactoring, and bug fixes, as well as tests, example notebooks, documentation, and benchmark scripts.
+Claude Code, mainly with Claude Opus 5.5, also drafted text and figures of this paper, which the authors revised.
+The authors made all architectural and design decisions and reviewed and validated every AI-generated change before it was merged, modifying it where needed.
+Continuous integration runs the test suite on every change to the main branch, example results are compared with Abaqus reference solutions, and example notebooks and benchmarks are rerun before and after changes.
+
 # Acknowledgements
 
 # References
