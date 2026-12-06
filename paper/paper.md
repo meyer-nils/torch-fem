@@ -54,7 +54,7 @@ Commercial finite element tools offer such adjoint-based optimization, but only 
 Outside these limits, researchers must either derive the adjoint by hand, a laborious and error-prone task, or turn to open-source frameworks that automate it (see the next section).
 Even then, coupling the solver to a machine learning framework takes extra work: data crosses framework and device boundaries, and the adjoint must be wrapped as a custom backward pass.
 
-*torch-fem* is designed for researchers in design optimization who explore new objectives and constraints, in material modeling who identify constitutive parameters from experiments, and in scientific machine learning who need a physics-based differentiable simulator instead of a surrogate in the training loop.
+*torch-fem* is designed for researchers in design optimization who explore new objectives and constraints, in material modeling who identify constitutive parameters from experiments, and in scientific machine learning who need a physics-based differentiable simulator in the training loop.
 It also serves teaching, where students explore optimization without deriving sensitivities first.
 For all of them, the simulation is an ordinary PyTorch operation, so any gradient-based method applies without extra derivation work, on the same hardware that trains neural networks.
 
@@ -91,7 +91,7 @@ The geometry defines the kinematics and the degrees of freedom per node, so shel
 Element shape-function derivatives follow from automatic differentiation, so a new element needs its shape functions and quadrature rule but no hand-written derivatives.
 
 All elements and integration points are processed at once as batched tensors.
-This keeps GPUs busy and lets the same code run on CPUs, at the cost of memory: element stiffness matrices exist for all elements at once, so peak memory is reached during element integration rather than in the solver.
+This keeps GPUs busy and makes the same code fast on CPUs without a compilation step, at the cost of memory: element stiffness matrices exist for all elements at once, so peak memory is reached during element integration rather than in the solver.
 
 The material interface is modeled on Abaqus user materials (UMATs), so existing models can be ported to it.
 A material's `step` function receives the increment of the displacement gradient, the current stress, and the internal state variables, and returns the updated stress $\boldsymbol{\sigma}_n$, state $\boldsymbol{\alpha}_n$, and algorithmic tangent $\mathbb{C}_n$.
