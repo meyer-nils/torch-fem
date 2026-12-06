@@ -25,8 +25,10 @@ authors:
 affiliations:
   - name: Institute of Materials Resource Management, University of Augsburg, Germany
     index: 1
-  - name: Karlsruhe Institute of Technology, Germany
+    ror: 03p14d497
+  - name: Institute of Vehicle System Technology, Karlsruhe Institute of Technology, Germany
     index: 2
+    ror: 04t3en479
 date: 06 December 2026
 bibliography: paper.bib
 ---
