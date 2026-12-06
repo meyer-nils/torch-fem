@@ -93,10 +93,10 @@ Element shape-function derivatives follow from automatic differentiation, so a n
 All elements and integration points are processed at once as batched tensors.
 This keeps GPUs busy and makes the same code fast on CPUs without a compilation step, at the cost of memory: element stiffness matrices exist for all elements at once, so peak memory is reached during element integration rather than in the solver.
 
-The material interface is modeled on Abaqus user materials (UMATs), so existing models can be ported to it.
+The material interface follows that of Abaqus user materials (UMATs).
 A material's `step` function receives the increment of the displacement gradient, the current stress, and the internal state variables, and returns the updated stress $\boldsymbol{\sigma}_n$, state $\boldsymbol{\alpha}_n$, and algorithmic tangent $\mathbb{C}_n$.
-Written in PyTorch, every material is differentiable.
-The user supplies the consistent tangent, except for hyperelastic models, whose tangent follows from automatic differentiation of the strain energy.
+Written in PyTorch, every material is differentiable, and a new material only needs to implement this function.
+Its tangent can be derived analytically or obtained by automatic differentiation.
 
 The Newton solver is wrapped in a custom autograd function.
 Its forward iterations, each a correction $\mathbf{K}\,\delta\mathbf{u} = -\mathbf{r}$, record no computational graph.
