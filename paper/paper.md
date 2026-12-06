@@ -42,7 +42,7 @@ It handles large nonlinear problems with advanced solvers on CPUs and GPUs.
 A simulation is an ordinary differentiable PyTorch operation and composes with neural networks like any other layer: a loss on the simulated response propagates back through the simulation to any input, from design variables and material parameters to network weights.
 It ships with a broad gallery of example notebooks, from heat conduction and composite design to large hyperelastic deformations (\autoref{fig:gallery}).
 
-![Examples from the gallery: topology optimization of a 3D heat sink, concurrent topology and fiber orientation optimization of a planar cantilever, radial expansion of a composite overwrapped pressure vessel (COPV), and large deformation of a hyperelastic C-shaped cantilever closing its gap through third medium contact.\label{fig:gallery}](gallery.png){ width="13.22cm" }
+![Examples from the gallery: topology optimization of a 3D heat sink, concurrent topology and fiber orientation optimization of a planar cantilever, the layup of a composite overwrapped pressure vessel (COPV) with an aluminium liner and ±15° helical plies (thicknesses exaggerated), and large deformation of a hyperelastic C-shaped cantilever closing its gap through third medium contact.\label{fig:gallery}](gallery.png){ width="13.22cm" }
 
 # Statement of need
 
