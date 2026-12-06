@@ -111,11 +111,17 @@ Where a linear solve enters the autograd graph directly, as in transient heat tr
 
 \autoref{fig:benchmark} shows the resulting time and peak memory for a forward and backward pass of a linear elastic cube of hexahedral elements.
 Further machines and benchmarks, including heat transfer and nonlinear problems, are in the [documentation](https://meyer-nils.github.io/torch-fem/performance/).
-The Mosaic benchmark suite [@rehmann2026] compares *torch-fem* with other differentiable solvers on gradient accuracy, cost, and memory under a common interface.
 
 ![Time (left) and peak memory (right) for setup, forward solve, and backward pass of a linear elastic cube over its degrees of freedom. Dashed lines are CPUs, solid lines GPUs. All runs use conjugate gradients, preconditioned with algebraic multigrid from pyamg on the CPUs and from AmgX on the RTX 4060 Ti, and with Jacobi in the built-in PyTorch solver on the other GPUs.\label{fig:benchmark}](cube_benchmark.png){ width="13.22cm" }
 
 # Research impact statement
+
+*torch-fem* has been used in several studies on composite materials, where it provides the gradients for optimization, identification, and learning.
+These studies optimize the patch layout of C/C-SiC plates [@riesner2026], identify local fiber orientations from digital image correlation [@meyer2024], and predict the warpage of fiber-reinforced injection-molded parts in combination with geometric feature learning [@greif2026].
+Independent groups use it as well.
+@berger2026 embed it as the physical verification in an agentic design loop for engineering CAD.
+The Mosaic benchmark suite [@rehmann2026] packages it as a Tesseract component [@hafner2025], which other pipelines can build on, and compares it with other differentiable solvers on gradient accuracy, cost, and memory.
+Many of the example notebooks are validated against Abaqus reference solutions whose input decks are part of the repository.
 
 # AI usage disclosure
 
