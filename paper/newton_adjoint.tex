@@ -18,7 +18,6 @@
     box/.style={draw=black!35, rounded corners=3pt, align=center, fill=white,
         minimum height=1.6cm, minimum width=2.7cm},
     solve/.style={box, fill=black!9},
-    graph/.style={box, draw=accent, fill=accent!10},
     panel/.style={rounded corners=5pt, fill=black!4, inner xsep=2.5mm, inner ysep=3.5mm},
     note/.style={font=\footnotesize, text=muted},
     flow/.style={->, draw=black!45},
@@ -39,8 +38,8 @@
   % Backward pass
   \node[solve, below=20mm of sol] (adj)
     {adjoint solve\\[1pt]$\mathbf{K}^{\top}\boldsymbol{\lambda} = \partial \mathcal{L}/\partial\mathbf{u}_n$\\[1pt]{\footnotesize\color{muted} once per increment}};
-  \node[graph, fit=(mat.west |- adj.north)(asm.east |- adj.south), inner sep=0pt] (vjp) {};
-  \node[align=center] at (vjp) {autograd\\[1pt]$-\boldsymbol{\lambda}^{\top}\,\partial\mathbf{r}/\partial(\st{n-1},\boldsymbol{\theta})$\\[1pt]{\footnotesize\color{muted} local graph of one residual evaluation}};
+  \node[box, fit=(mat.west |- adj.north)(asm.east |- adj.south), inner sep=0pt] (vjp) {};
+  \node[align=center] at (vjp) {residual pull-back\\[1pt]$-\boldsymbol{\lambda}^{\top}\,\partial\mathbf{r}/\partial\st{n-1}$\quad and\quad $-\boldsymbol{\lambda}^{\top}\,\partial\mathbf{r}/\partial\boldsymbol{\theta}$\\[1pt]{\footnotesize\color{muted} local autograd graph, one residual evaluation}};
   \draw[flow] (adj) -- (vjp);
 
   \begin{scope}[on background layer]
@@ -60,18 +59,19 @@
 
 
   % Edges of the graph: values forward, gradients backward
-  \draw[tracked] ($(node.west)+(-15.5mm,1.2mm)$) -- ($(node.west)+(0,1.2mm)$)
+  \draw[tracked] ($(node.west |- fwd)+(-15.5mm,0)$) -- (node.west |- fwd)
     node[midway, above, state] {$\st{n-1}$};
-  \draw[tracked] ($(node.west)+(0,-1.2mm)$) -- ($(node.west)+(-15.5mm,-1.2mm)$)
-    node[midway, below, state] {$\partial \mathcal{L}/\partial\st{n-1}$};
-  \draw[tracked] ($(node.east)+(0,1.2mm)$) -- ($(node.east)+(15.5mm,1.2mm)$)
+  \draw[tracked] (node.west |- bwd) -- ($(node.west |- bwd)+(-15.5mm,0)$)
+    node[midway, above, state] {$\partial \mathcal{L}/\partial\st{n-1}$};
+  \draw[tracked] (node.east |- fwd) -- ($(node.east |- fwd)+(15.5mm,0)$)
     node[midway, above, state] {$\st{n}$};
-  \draw[tracked] ($(node.east)+(15.5mm,-1.2mm)$) -- ($(node.east)+(0,-1.2mm)$)
-    node[midway, below, state] {$\partial \mathcal{L}/\partial\st{n}$};
-  \draw[tracked] ($(sol |- node.south)+(-1.2mm,-8mm)$) -- ($(sol |- node.south)+(-1.2mm,0)$)
+  \draw[tracked] ($(node.east |- bwd)+(15.5mm,0)$) -- (node.east |- bwd)
+    node[midway, above, state] {$\partial \mathcal{L}/\partial\st{n}$};
+  \draw[tracked] ($(asm |- node.north)+(0,8mm)$) -- (asm |- node.north)
     node[midway, left, state] (par) {$\boldsymbol{\theta}$};
-  \draw[tracked] ($(sol |- node.south)+(1.2mm,0)$) -- ($(sol |- node.south)+(1.2mm,-8mm)$)
+  \node[note, right=1.5mm of par] {material, geometry, loads};
+  \coordinate (dtheta) at ($(vjp.south)!0.5!(vjp.south east)$);
+  \draw[tracked] (dtheta |- node.south) -- ++(0,-8mm)
     node[midway, right, state] {$\partial \mathcal{L}/\partial\boldsymbol{\theta}$};
-  \node[note, left=0mm of par] {material, geometry, loads};
 \end{tikzpicture}
 \end{document}

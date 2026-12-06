@@ -101,9 +101,11 @@ Its tangent can be derived analytically or obtained by automatic differentiation
 The Newton solver is wrapped in a custom autograd function.
 Its forward iterations, each a correction $\mathbf{K}\,\delta\mathbf{u} = -\mathbf{r}$, record no computational graph.
 For a loss $\mathcal{L}$, the backward pass solves one adjoint system $\mathbf{K}^\top\boldsymbol{\lambda} = \partial \mathcal{L}/\partial\mathbf{u}_n$ at the converged state of each increment.
+Only $\mathbf{u}_n$ enters its right-hand side, because the rest of $\mathbf{s}_n$ follows from $\mathbf{u}_n$ by one tracked material evaluation.
 Autograd then pulls $-\boldsymbol{\lambda}$ back through one residual evaluation, which yields the gradients with respect to $\boldsymbol{\theta}$ and $\mathbf{s}_{n-1}$.
 The gradient with respect to $\mathbf{s}_{n-1}$ continues the backward pass into the previous increment.
 Gradient cost and memory therefore do not grow with the number of Newton iterations.
+Since the solve records no graph, the user declares $\boldsymbol{\theta}$ explicitly, by passing the tensors as `differentiable_parameters` to `solve(...)`.
 
 All linear systems, from Newton corrections to adjoint solves, pass through one sparse solver interface.
 It dispatches to a built-in PyTorch Krylov solver or to non-differentiable backends such as SciPy [@virtanen2020], Intel MKL PARDISO, pyamg [@bell2023], or AmgX [@naumov2015].
