@@ -132,6 +132,16 @@ Claude Code, mainly with Claude Opus 5.5, also drafted text and figures of this 
 The authors made all architectural and design decisions and reviewed and validated every AI-generated change before it was merged, modifying it where needed.
 Continuous integration runs the test suite on every change to the main branch, example results are compared with Abaqus reference solutions, and example notebooks and benchmarks are rerun before and after changes.
 
+# Author contributions
+
+N.M. conceived and leads the project, developed most of the software, and wrote the paper.
+C.K. implemented the heat transfer formulation and reviewed the paper.
+J.G. and L.B. applied *torch-fem* in their research, ran benchmarks and validation, and reviewed the paper.
+
 # Acknowledgements
+
+We thank all contributors to *torch-fem*, in particular Andrew Everall for transversely isotropic elasticity and improvements of the sparse solvers, Johann Bouwer for the arc-length solver, Yvan Blanchard for laminate modeling, Chen-Yang Su for homogenization, Ricardo Thisted for images of the example gallery, and Vamshidhar Reddy for the harmonic response analysis.
+The authors gratefully acknowledge the resources on the LiCCA HPC cluster of the University of Augsburg, co-funded by the Deutsche Forschungsgemeinschaft (DFG, German Research Foundation), Project-ID 499211671.
+This work was funded by the Deutsche Forschungsgemeinschaft (DFG, German Research Foundation), Project-ID 549797608, and by the Bavarian State Ministry of Science and the Arts.
 
 # References
