@@ -370,10 +370,20 @@ class FEM(ABC):
         xi = xi.to(nodes.device)
         b = self.etype.B(xi)
         J = torch.einsum("...iN, ANj -> ...Aij", b, nodes)
-        detJ = torch.linalg.det(J)
+        # Closed form inverse
+        if J.shape[-1] == 2:
+            J11, J12, J21, J22 = J.flatten(-2).unbind(-1)
+            detJ = J11 * J22 - J12 * J21
+            adjJ = torch.stack([J22, -J12, -J21, J11], -1).unflatten(-1, (2, 2))
+        else:
+            r1, r2, r3 = J.unbind(-2)
+            cross = torch.linalg.cross
+            c1, c2, c3 = cross(r2, r3), cross(r3, r1), cross(r1, r2)
+            detJ = torch.linalg.vecdot(r1, c1)
+            adjJ = torch.stack([c1, c2, c3], -1)
         if torch.any(detJ <= 0.0):
             raise ValueError("Negative Jacobian. Check element numbering.")
-        B = torch.linalg.solve(J, b.unsqueeze(-3))
+        B = adjJ @ b.unsqueeze(-3) / detJ[..., None, None]
         return self.etype.N(xi), B, detJ
 
     def near_null_space(self) -> Tensor:
