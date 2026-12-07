@@ -4,15 +4,15 @@
   "python": "3.13.15",
   "libraries": "PyTorch 2.13.0+cu129, CUDA 12.9",
   "dtype": "float64",
-  "commit": "87ee63d",
+  "commit": "fa4c589",
   "problem": "cube_hexa_extension",
   "rows": [
     {
       "N": 20,
       "dofs": 24000,
       "setup_s": 0.0043,
-      "fwd_s": 0.0724,
-      "bwd_s": 0.0432,
+      "fwd_s": 0.065,
+      "bwd_s": 0.0413,
       "peak_ram_mb": null,
       "peak_vram_mb": 242.0,
       "solver": "cg | iterative | jacobi | torch | cuda"
@@ -20,9 +20,9 @@
     {
       "N": 30,
       "dofs": 81000,
-      "setup_s": 0.0067,
-      "fwd_s": 0.0998,
-      "bwd_s": 0.0687,
+      "setup_s": 0.0064,
+      "fwd_s": 0.0935,
+      "bwd_s": 0.067,
       "peak_ram_mb": null,
       "peak_vram_mb": 874.0,
       "solver": "cg | iterative | jacobi | torch | cuda"
@@ -31,8 +31,8 @@
       "N": 40,
       "dofs": 192000,
       "setup_s": 0.0087,
-      "fwd_s": 0.1638,
-      "bwd_s": 0.1237,
+      "fwd_s": 0.1583,
+      "bwd_s": 0.1208,
       "peak_ram_mb": null,
       "peak_vram_mb": 2078.0,
       "solver": "cg | iterative | jacobi | torch | cuda"
@@ -40,9 +40,9 @@
     {
       "N": 50,
       "dofs": 375000,
-      "setup_s": 0.0128,
-      "fwd_s": 0.2772,
-      "bwd_s": 0.2354,
+      "setup_s": 0.0127,
+      "fwd_s": 0.269,
+      "bwd_s": 0.2331,
       "peak_ram_mb": null,
       "peak_vram_mb": 3414.0,
       "solver": "cg | iterative | jacobi | torch | cuda"
@@ -50,9 +50,9 @@
     {
       "N": 60,
       "dofs": 648000,
-      "setup_s": 0.0134,
-      "fwd_s": 0.4441,
-      "bwd_s": 0.4148,
+      "setup_s": 0.0133,
+      "fwd_s": 0.4368,
+      "bwd_s": 0.4119,
       "peak_ram_mb": null,
       "peak_vram_mb": 5584.0,
       "solver": "cg | iterative | jacobi | torch | cuda"
@@ -60,9 +60,9 @@
     {
       "N": 70,
       "dofs": 1029000,
-      "setup_s": 0.0194,
-      "fwd_s": 0.7138,
-      "bwd_s": 0.718,
+      "setup_s": 0.0184,
+      "fwd_s": 0.707,
+      "bwd_s": 0.715,
       "peak_ram_mb": null,
       "peak_vram_mb": 8312.0,
       "solver": "cg | iterative | jacobi | torch | cuda"
@@ -71,10 +71,70 @@
       "N": 80,
       "dofs": 1536000,
       "setup_s": 0.0237,
-      "fwd_s": 1.1149,
-      "bwd_s": 1.2092,
+      "fwd_s": 1.1075,
+      "bwd_s": 1.2041,
       "peak_ram_mb": null,
       "peak_vram_mb": 12034.0,
+      "solver": "cg | iterative | jacobi | torch | cuda"
+    },
+    {
+      "N": 90,
+      "dofs": 2187000,
+      "setup_s": 0.0308,
+      "fwd_s": 1.654,
+      "bwd_s": 1.8979,
+      "peak_ram_mb": null,
+      "peak_vram_mb": 17182.0,
+      "solver": "cg | iterative | jacobi | torch | cuda"
+    },
+    {
+      "N": 100,
+      "dofs": 3000000,
+      "setup_s": 0.041,
+      "fwd_s": 2.4038,
+      "bwd_s": 2.8413,
+      "peak_ram_mb": null,
+      "peak_vram_mb": 23622.0,
+      "solver": "cg | iterative | jacobi | torch | cuda"
+    },
+    {
+      "N": 110,
+      "dofs": 3993000,
+      "setup_s": 0.0531,
+      "fwd_s": 3.3785,
+      "bwd_s": 4.0959,
+      "peak_ram_mb": null,
+      "peak_vram_mb": 31508.0,
+      "solver": "cg | iterative | jacobi | torch | cuda"
+    },
+    {
+      "N": 120,
+      "dofs": 5184000,
+      "setup_s": 0.069,
+      "fwd_s": 4.5942,
+      "bwd_s": 5.7935,
+      "peak_ram_mb": null,
+      "peak_vram_mb": 41008.0,
+      "solver": "cg | iterative | jacobi | torch | cuda"
+    },
+    {
+      "N": 130,
+      "dofs": 6591000,
+      "setup_s": 0.085,
+      "fwd_s": 6.1553,
+      "bwd_s": 7.8659,
+      "peak_ram_mb": null,
+      "peak_vram_mb": 52236.0,
+      "solver": "cg | iterative | jacobi | torch | cuda"
+    },
+    {
+      "N": 140,
+      "dofs": 8232000,
+      "setup_s": 0.1046,
+      "fwd_s": 8.095,
+      "bwd_s": 10.4727,
+      "peak_ram_mb": null,
+      "peak_vram_mb": 65328.0,
       "solver": "cg | iterative | jacobi | torch | cuda"
     }
   ]
