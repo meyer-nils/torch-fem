@@ -384,7 +384,10 @@ class FEM(ABC):
         if torch.any(detJ <= 0.0):
             raise ValueError("Negative Jacobian. Check element numbering.")
         adjJ /= detJ[..., None, None]
-        B = (adjJ.flatten(-3, -2) @ b).unflatten(-2, (-1, J.shape[-1]))
+        d = J.shape[-1]
+        eye = torch.eye(d, dtype=b.dtype, device=b.device)
+        C = torch.einsum("...jN,ik->...ijNk", b, eye).flatten(-2).flatten(-3, -2)
+        B = (adjJ.flatten(-2) @ C).unflatten(-1, (-1, d)).mT
         return self.etype.N(xi), B, detJ
 
     def near_null_space(self) -> Tensor:
