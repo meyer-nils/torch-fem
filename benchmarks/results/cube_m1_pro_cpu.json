@@ -4,7 +4,7 @@
   "python": "3.12.13",
   "libraries": "SciPy 1.18.1, PyTorch 2.14.0",
   "dtype": "float64",
-  "commit": "4df67df",
+  "commit": "93e6d89",
   "problem": "cube_hexa_extension",
   "rows": [
     {
