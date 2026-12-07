@@ -40,11 +40,11 @@ for machine in MACHINES:
 
 for ax, ylabel, ylim in (
     (ax_t, "Time (s)", (0.1, 100)),
-    (ax_m, "Peak memory (GB)", (0.1, 30)),
+    (ax_m, "Peak memory (GB)", (0.1, 100)),
 ):
     ax.set_xlabel("Degrees of freedom")
     ax.set_ylabel(ylabel)
-    ax.set_xlim(1.5e4, 2.5e6)
+    ax.set_xlim(1.5e4, 1.2e7)
     ax.set_ylim(*ylim)
     ax.yaxis.set_major_formatter(lambda y, _: f"{y:g}")
     ax.grid(True, which="major", alpha=0.25)
