@@ -4,58 +4,48 @@
   "python": "3.12.12",
   "libraries": "SciPy 1.15.3, PyTorch 2.10.0+cu126",
   "dtype": "float64",
-  "commit": "115337d",
+  "commit": "fa4c589",
   "problem": "thermal_slab_simp",
   "rows": [
     {
       "N": 128,
       "dofs": 16770,
-      "setup_s": 0.0714,
-      "fwd_s": 0.2484,
-      "bwd_s": 0.0789,
-      "peak_ram_mb": 749.9,
+      "setup_s": 0.0707,
+      "fwd_s": 0.2184,
+      "bwd_s": 0.0325,
+      "peak_ram_mb": 782.4,
       "peak_vram_mb": null,
-      "solver": "cg | iterative | amg | scipy | cpu"
+      "solver": "cg | iterative | amg | torch | cpu"
     },
     {
       "N": 256,
       "dofs": 66306,
-      "setup_s": 0.2967,
-      "fwd_s": 0.5279,
-      "bwd_s": 0.2189,
-      "peak_ram_mb": 982.8,
+      "setup_s": 0.2949,
+      "fwd_s": 0.5372,
+      "bwd_s": 0.1247,
+      "peak_ram_mb": 1011.6,
       "peak_vram_mb": null,
-      "solver": "cg | iterative | amg | scipy | cpu"
+      "solver": "cg | iterative | amg | torch | cpu"
     },
     {
       "N": 512,
       "dofs": 263682,
-      "setup_s": 1.2634,
-      "fwd_s": 2.4567,
-      "bwd_s": 0.8811,
-      "peak_ram_mb": 2069.9,
+      "setup_s": 1.2852,
+      "fwd_s": 2.5412,
+      "bwd_s": 0.501,
+      "peak_ram_mb": 2131.6,
       "peak_vram_mb": null,
-      "solver": "cg | iterative | amg | scipy | cpu"
+      "solver": "cg | iterative | amg | torch | cpu"
     },
     {
       "N": 1024,
       "dofs": 1051650,
-      "setup_s": 5.5526,
-      "fwd_s": 10.0788,
-      "bwd_s": 3.3086,
-      "peak_ram_mb": 4998.3,
+      "setup_s": 5.5101,
+      "fwd_s": 9.3578,
+      "bwd_s": 2.0517,
+      "peak_ram_mb": 5039.5,
       "peak_vram_mb": null,
-      "solver": "cg | iterative | amg | scipy | cpu"
-    },
-    {
-      "N": 2048,
-      "dofs": 4200450,
-      "setup_s": 23.1289,
-      "fwd_s": 39.5036,
-      "bwd_s": 13.1517,
-      "peak_ram_mb": 17829.8,
-      "peak_vram_mb": null,
-      "solver": "cg | iterative | amg | scipy | cpu"
+      "solver": "cg | iterative | amg | torch | cpu"
     }
   ]
 }

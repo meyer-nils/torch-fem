@@ -4,58 +4,48 @@
   "python": "3.12.12",
   "libraries": "SciPy 1.15.3, PyTorch 2.10.0+cu126",
   "dtype": "float64",
-  "commit": "115337d",
+  "commit": "fa4c589",
   "problem": "structural_cantilever_simp",
   "rows": [
     {
       "N": 20,
       "dofs": 54243,
-      "setup_s": 0.1712,
-      "fwd_s": 2.2685,
-      "bwd_s": 1.0713,
-      "peak_ram_mb": 1231.3,
+      "setup_s": 0.1556,
+      "fwd_s": 1.6106,
+      "bwd_s": 0.4009,
+      "peak_ram_mb": 1274.1,
       "peak_vram_mb": null,
-      "solver": "cg | iterative | amg | scipy | cpu"
+      "solver": "cg | iterative | amg | torch | cpu"
     },
     {
       "N": 30,
       "dofs": 175863,
-      "setup_s": 0.5952,
-      "fwd_s": 7.5923,
-      "bwd_s": 3.4865,
-      "peak_ram_mb": 2500.4,
+      "setup_s": 0.585,
+      "fwd_s": 5.068,
+      "bwd_s": 1.6031,
+      "peak_ram_mb": 2543.1,
       "peak_vram_mb": null,
-      "solver": "cg | iterative | amg | scipy | cpu"
+      "solver": "cg | iterative | amg | torch | cpu"
     },
     {
       "N": 40,
       "dofs": 408483,
-      "setup_s": 1.4413,
-      "fwd_s": 18.1477,
-      "bwd_s": 8.5225,
-      "peak_ram_mb": 6202.2,
+      "setup_s": 1.4717,
+      "fwd_s": 12.6872,
+      "bwd_s": 4.11,
+      "peak_ram_mb": 5672.0,
       "peak_vram_mb": null,
-      "solver": "cg | iterative | amg | scipy | cpu"
+      "solver": "cg | iterative | amg | torch | cpu"
     },
     {
       "N": 50,
       "dofs": 788103,
-      "setup_s": 2.8861,
-      "fwd_s": 33.5615,
-      "bwd_s": 16.4005,
-      "peak_ram_mb": 10514.1,
+      "setup_s": 2.8982,
+      "fwd_s": 23.3664,
+      "bwd_s": 8.2695,
+      "peak_ram_mb": 9793.4,
       "peak_vram_mb": null,
-      "solver": "cg | iterative | amg | scipy | cpu"
-    },
-    {
-      "N": 60,
-      "dofs": 1350723,
-      "setup_s": 5.1563,
-      "fwd_s": 61.9715,
-      "bwd_s": 29.8244,
-      "peak_ram_mb": 17337.6,
-      "peak_vram_mb": null,
-      "solver": "cg | iterative | amg | scipy | cpu"
+      "solver": "cg | iterative | amg | torch | cpu"
     }
   ]
 }
