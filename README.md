@@ -136,13 +136,15 @@ As an example, a linear elastic cube of hexahedral elements with $N$ nodes along
 
 |  N  |     DOFs |     Setup |   Forward |  Backward |  Peak VRAM |
 | --- | -------- | --------- | --------- | --------- | ---------- |
-|  20 |    24000 |    0.004s |    0.057s |    0.053s |    212.0MB |
-|  30 |    81000 |    0.007s |    0.108s |    0.100s |    768.0MB |
-|  40 |   192000 |    0.010s |    0.201s |    0.165s |   1820.0MB |
-|  50 |   375000 |    0.017s |    0.353s |    0.292s |   3610.0MB |
-|  60 |   648000 |    0.026s |    0.586s |    0.489s |   6254.0MB |
-|  70 |  1029000 |    0.040s |    0.935s |    0.782s |  10014.0MB |
-|  80 |  1536000 |    0.058s |    1.417s |    1.216s |  15008.0MB |
+|  20 |    24000 |    0.004s |    0.069s |    0.056s |    200.0MB |
+|  30 |    81000 |    0.006s |    0.110s |    0.092s |    718.0MB |
+|  40 |   192000 |    0.010s |    0.206s |    0.163s |   1352.0MB |
+|  50 |   375000 |    0.017s |    0.341s |    0.293s |   2806.0MB |
+|  60 |   648000 |    0.030s |    0.555s |    0.492s |   4528.0MB |
+|  70 |  1029000 |    0.042s |    0.871s |    0.798s |   7382.0MB |
+|  80 |  1536000 |    0.060s |    1.318s |    1.231s |  10836.0MB |
+|  90 |  2187000 |    0.082s |    1.907s |    1.840s |  15798.0MB |
+| 100 |  3000000 |    0.116s |    2.695s |    2.670s |  21690.0MB |
 
 ## Alternatives
 *torch-fem* focuses on solid mechanics and thermal problems. It provides sensitivities through PyTorch autograd, which makes it easy to drop into optimization loops and ML pipelines. It is the natural choice if you are working in the PyTorch ecosystem. Depending on your needs, one of these FEM libraries written in Python may serve you better:
