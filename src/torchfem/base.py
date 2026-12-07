@@ -849,13 +849,15 @@ class FEM(ABC):
         # Indexes of constrained degrees of freedom
         con = torch.nonzero(self.constraints.ravel(), as_tuple=False).ravel()
 
-        # Initialize variables to be computed
+        # Initialize variables to be computed, without the integration point axis
+        # where its average is all that is returned
+        ip = () if aggregate_integration_points else (self.n_int,)
         u = torch.zeros(N, self.n_nod, self.n_dof_per_node)
         f = torch.zeros(N, self.n_nod, self.n_dof_per_node)
-        flux = torch.zeros(N, self.n_int, self.n_elem, *self.n_flux)
-        grad = torch.zeros(N, self.n_int, self.n_elem, *self.n_flux)
+        flux = torch.zeros(N, *ip, self.n_elem, *self.n_flux)
+        grad = torch.zeros(N, *ip, self.n_elem, *self.n_flux)
         grad[...] = self.initial_grad
-        state = torch.zeros(N, self.n_int, self.n_elem, self.n_state)
+        state = torch.zeros(N, *ip, self.n_elem, self.n_state)
 
         newton = (
             f"rtol {rtol:.0e} | atol {atol:.0e} | <={max_iter} it"
@@ -878,9 +880,10 @@ class FEM(ABC):
         # Running state, advanced by substeps and stored at requested increments
         u_cur = u[0].clone()
         f_cur = f[0].clone()
-        grad_cur = grad[0].clone()
-        flux_cur = flux[0].clone()
-        state_cur = state[0].clone()
+        grad_cur = torch.zeros(self.n_int, self.n_elem, *self.n_flux)
+        grad_cur[...] = self.initial_grad
+        flux_cur = torch.zeros(self.n_int, self.n_elem, *self.n_flux)
+        state_cur = torch.zeros(self.n_int, self.n_elem, self.n_state)
 
         # Pseudo time and the fraction of an increment attempted per substep, both
         # carried across increments. A fraction rescales to each increment's span.
@@ -998,52 +1001,30 @@ class FEM(ABC):
             # Carry the achieved fraction into the next increment
             step_frac = min(step_size / abs(span), 1.0) if span != 0.0 else 1.0
 
-            # Store the results at the requested increment
-            u[n] = u_cur
-            f[n] = f_cur
-            grad[n] = grad_cur
-            flux[n] = flux_cur
-            state[n] = state_cur
+            # Store the results at the requested increment, if it is returned
+            if return_intermediate or n == N - 1:
+                u[n] = u_cur
+                f[n] = f_cur
+                # The material works in the first Piola stress, converted before
+                # averaging over the integration points.
+                stress = flux_cur
+                if isinstance(self.material, MechanicsMaterial) and self.finite_strain:
+                    stress = self.material.cauchy(flux_cur, grad_cur, state_cur)
+                fields = (stress, grad_cur, state_cur)
+                if aggregate_integration_points:
+                    fields = [x.mean(dim=0) for x in fields]
+                flux[n], grad[n], state[n] = fields
             self.stabilization_energy[n] = energy
 
             report.end()
 
         report.close()
 
-        u, f, flux, grad, state = self._outputs(
-            u,
-            f,
-            flux,
-            grad,
-            state,
-            aggregate_integration_points,
-            track_parameter_gradients,
-        )
-        if not return_intermediate:
-            u, f, flux, grad, state = (x[-1] for x in (u, f, flux, grad, state))
-        return u, f, flux, grad, state
-
-    def _outputs(
-        self,
-        u: Tensor,
-        f: Tensor,
-        flux: Tensor,
-        grad: Tensor,
-        state: Tensor,
-        aggregate_integration_points: bool,
-        track_parameter_gradients: bool,
-    ) -> tuple[Tensor, Tensor, Tensor, Tensor, Tensor]:
-        """Results of a solve as returned, with a leading increment axis."""
-        # The material works in the first Piola stress, converted before averaging.
-        if isinstance(self.material, MechanicsMaterial) and self.material.finite_strain:
-            flux = self.material.cauchy(flux, grad, state)
-
-        # Rebinding rather than mutating, so what the autograd graph captured holds
-        if aggregate_integration_points:
-            flux, grad, state = (x.mean(dim=1) for x in (flux, grad, state))
         flux, grad = flux.squeeze((-2, -1)), grad.squeeze((-2, -1))
         if not track_parameter_gradients:
             u, f, flux, grad, state = (x.detach() for x in (u, f, flux, grad, state))
+        if not return_intermediate:
+            u, f, flux, grad, state = (x[-1] for x in (u, f, flux, grad, state))
         return u, f, flux, grad, state
 
 
@@ -1441,9 +1422,15 @@ class Mechanics(FEM, ABC):
         report.close()
 
         u, f, flux, grad, state, lam = (torch.stack(x) for x in zip(*steps))
-        u, f, flux, grad, state = self._outputs(
-            u, f, flux, grad, state, aggregate_integration_points, track
-        )
+        # The material works in the first Piola stress, converted before averaging
+        # over the integration points.
+        if isinstance(self.material, MechanicsMaterial) and self.finite_strain:
+            flux = self.material.cauchy(flux, grad, state)
+        if aggregate_integration_points:
+            flux, grad, state = (x.mean(dim=1) for x in (flux, grad, state))
+        flux, grad = flux.squeeze((-2, -1)), grad.squeeze((-2, -1))
+        if not track:
+            u, f, flux, grad, state = (x.detach() for x in (u, f, flux, grad, state))
         return u, f, flux, grad, state, lam if track else lam.detach()
 
     def solve_modes(self, n_modes: int) -> tuple[Tensor, Tensor]:
