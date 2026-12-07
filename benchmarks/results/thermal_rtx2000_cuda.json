@@ -4,37 +4,37 @@
   "python": "3.12.14",
   "libraries": "PyTorch 2.14.0+cu130, CUDA 13.0",
   "dtype": "float64",
-  "commit": "fa4c589",
+  "commit": "93e6d89",
   "problem": "thermal_slab_simp",
   "rows": [
     {
       "N": 256,
       "dofs": 66306,
-      "setup_s": 0.008,
-      "fwd_s": 0.2187,
-      "bwd_s": 0.0751,
+      "setup_s": 0.0083,
+      "fwd_s": 0.1977,
+      "bwd_s": 0.0728,
       "peak_ram_mb": null,
-      "peak_vram_mb": 350.5,
+      "peak_vram_mb": 282.0,
       "solver": "cg | iterative | jacobi | torch | cuda"
     },
     {
       "N": 512,
       "dofs": 263682,
-      "setup_s": 0.0352,
-      "fwd_s": 0.6652,
-      "bwd_s": 0.2812,
+      "setup_s": 0.0226,
+      "fwd_s": 0.6991,
+      "bwd_s": 0.2793,
       "peak_ram_mb": null,
-      "peak_vram_mb": 1060.0,
+      "peak_vram_mb": 1112.5,
       "solver": "cg | iterative | jacobi | torch | cuda"
     },
     {
       "N": 1024,
       "dofs": 1051650,
-      "setup_s": 0.0674,
-      "fwd_s": 3.4201,
-      "bwd_s": 1.9629,
+      "setup_s": 0.0685,
+      "fwd_s": 3.3604,
+      "bwd_s": 1.9625,
       "peak_ram_mb": null,
-      "peak_vram_mb": 4294.5,
+      "peak_vram_mb": 4006.5,
       "solver": "cg | iterative | jacobi | torch | cuda"
     }
   ]
