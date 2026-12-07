@@ -4,47 +4,47 @@
   "python": "3.13.12",
   "libraries": "PyTorch 2.11.0+cu128, CUDA 12.8",
   "dtype": "float64",
-  "commit": "08fa2c7",
+  "commit": "93e6d89",
   "problem": "thermal_slab_simp",
   "rows": [
     {
       "N": 256,
       "dofs": 66306,
-      "setup_s": 0.0056,
-      "fwd_s": 0.1069,
-      "bwd_s": 0.0571,
+      "setup_s": 0.0058,
+      "fwd_s": 0.1003,
+      "bwd_s": 0.0576,
       "peak_ram_mb": null,
-      "peak_vram_mb": 294.0,
+      "peak_vram_mb": 282.0,
       "solver": "cg | iterative | jacobi | torch | cuda"
     },
     {
       "N": 512,
       "dofs": 263682,
       "setup_s": 0.0123,
-      "fwd_s": 0.3221,
-      "bwd_s": 0.1706,
+      "fwd_s": 0.3028,
+      "bwd_s": 0.1693,
       "peak_ram_mb": null,
-      "peak_vram_mb": 1052.0,
+      "peak_vram_mb": 1064.0,
       "solver": "cg | iterative | jacobi | torch | cuda"
     },
     {
       "N": 1024,
       "dofs": 1051650,
-      "setup_s": 0.0382,
-      "fwd_s": 1.2909,
-      "bwd_s": 0.7286,
+      "setup_s": 0.0381,
+      "fwd_s": 1.2051,
+      "bwd_s": 0.7206,
       "peak_ram_mb": null,
-      "peak_vram_mb": 4226.0,
+      "peak_vram_mb": 4242.0,
       "solver": "cg | iterative | jacobi | torch | cuda"
     },
     {
       "N": 2048,
       "dofs": 4200450,
-      "setup_s": 0.1549,
-      "fwd_s": 7.9919,
-      "bwd_s": 5.856,
+      "setup_s": 0.1562,
+      "fwd_s": 7.6514,
+      "bwd_s": 5.8189,
       "peak_ram_mb": null,
-      "peak_vram_mb": 17407.4,
+      "peak_vram_mb": 15718.0,
       "solver": "cg | iterative | jacobi | torch | cuda"
     }
   ]
