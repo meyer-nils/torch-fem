@@ -4,15 +4,15 @@
   "python": "3.13.15",
   "libraries": "PyTorch 2.13.0+cu129, CUDA 12.9",
   "dtype": "float64",
-  "commit": "87ee63d",
+  "commit": "fa4c589",
   "problem": "structural_cantilever_simp",
   "rows": [
     {
       "N": 20,
       "dofs": 54243,
       "setup_s": 0.0075,
-      "fwd_s": 0.3348,
-      "bwd_s": 0.2204,
+      "fwd_s": 0.2831,
+      "bwd_s": 0.219,
       "peak_ram_mb": null,
       "peak_vram_mb": 704.0,
       "solver": "cg | iterative | amg | amgx | cuda"
@@ -20,9 +20,9 @@
     {
       "N": 30,
       "dofs": 175863,
-      "setup_s": 0.0108,
-      "fwd_s": 0.4379,
-      "bwd_s": 0.3566,
+      "setup_s": 0.0109,
+      "fwd_s": 0.4289,
+      "bwd_s": 0.3515,
       "peak_ram_mb": null,
       "peak_vram_mb": 1938.0,
       "solver": "cg | iterative | amg | amgx | cuda"
@@ -30,9 +30,9 @@
     {
       "N": 40,
       "dofs": 408483,
-      "setup_s": 0.0144,
-      "fwd_s": 0.691,
-      "bwd_s": 0.5657,
+      "setup_s": 0.0154,
+      "fwd_s": 0.681,
+      "bwd_s": 0.5588,
       "peak_ram_mb": null,
       "peak_vram_mb": 3796.0,
       "solver": "cg | iterative | amg | amgx | cuda"
@@ -40,9 +40,9 @@
     {
       "N": 50,
       "dofs": 788103,
-      "setup_s": 0.0222,
-      "fwd_s": 1.3937,
-      "bwd_s": 1.1769,
+      "setup_s": 0.0223,
+      "fwd_s": 1.3837,
+      "bwd_s": 1.1712,
       "peak_ram_mb": null,
       "peak_vram_mb": 6834.0,
       "solver": "cg | iterative | amg | amgx | cuda"
@@ -50,11 +50,51 @@
     {
       "N": 60,
       "dofs": 1350723,
-      "setup_s": 0.0329,
-      "fwd_s": 2.1334,
-      "bwd_s": 1.8156,
+      "setup_s": 0.0326,
+      "fwd_s": 2.1316,
+      "bwd_s": 2.1784,
       "peak_ram_mb": null,
       "peak_vram_mb": 11406.0,
+      "solver": "cg | iterative | amg | amgx | cuda"
+    },
+    {
+      "N": 70,
+      "dofs": 2132343,
+      "setup_s": 0.0451,
+      "fwd_s": 3.1793,
+      "bwd_s": 2.7144,
+      "peak_ram_mb": null,
+      "peak_vram_mb": 17544.0,
+      "solver": "cg | iterative | amg | amgx | cuda"
+    },
+    {
+      "N": 80,
+      "dofs": 3168963,
+      "setup_s": 0.0614,
+      "fwd_s": 4.5476,
+      "bwd_s": 4.2196,
+      "peak_ram_mb": null,
+      "peak_vram_mb": 25994.0,
+      "solver": "cg | iterative | amg | amgx | cuda"
+    },
+    {
+      "N": 90,
+      "dofs": 4496583,
+      "setup_s": 0.0846,
+      "fwd_s": 6.4553,
+      "bwd_s": 5.5343,
+      "peak_ram_mb": null,
+      "peak_vram_mb": 36828.0,
+      "solver": "cg | iterative | amg | amgx | cuda"
+    },
+    {
+      "N": 100,
+      "dofs": 6151203,
+      "setup_s": 0.1112,
+      "fwd_s": 9.0393,
+      "bwd_s": 7.6852,
+      "peak_ram_mb": null,
+      "peak_vram_mb": 50340.0,
       "solver": "cg | iterative | amg | amgx | cuda"
     }
   ]

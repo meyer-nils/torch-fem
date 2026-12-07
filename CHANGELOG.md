@@ -2,11 +2,17 @@
 
 ## Unreleased
 
+### Changed
+- The performance page of the docs shows one interactive plot of time and memory per benchmark problem, drawn in the browser from the result files that `benchmarks/plot.py` bundles.
+
+## Version 0.15.0 - December 7 2026
+
 ### Added
 - `Mechanics.solve_harmonic(...)` computes steady-state harmonic response via direct dynamic solve, supporting Rayleigh and structural loss damping with exact adjoint sensitivities.
 - `solve_arc_length(...)` traces the equilibrium path of a mechanics model under a load factor scaling `forces`, following it through limit points and snap-backs. As in Abaqus Riks, the step length follows from the load factor increment of the first step.
 - New example `basic/planar/harmonic.ipynb` sweeping the excitation frequency of a cantilever beam with `solve_harmonic(...)`.
 - New example `basic/planar/lee_frame.ipynb` tracing the snap-back of the Lee frame with arc-length control.
+- New example `basic/planar/snap_through.ipynb` tracing the snap-through of a shallow cylindrical roof with arc-length control.
 - New example `optimization/axisymmetric/neural_hardening.ipynb` learning the hardening law of a notched bar with a constrained neural network trained through the solver.
 - New example `optimization/planar/heating_control.ipynb` training a neural network as heating controller with the transient solver in the loop.
 - `solve_arc_length(..., constraint="spherical")` adds the load factor increment to the arc length, scaled by the first tangent so it has the units of displacement.
@@ -19,10 +25,15 @@
 - **Breaking:** `time_integration(...)` no longer takes `differentiable_parameters`. Its time steps are unrolled, so every tensor that requires grad receives its gradient.
 - **Breaking:** `newton_solve(...)` takes `line_search` after `stol`, which enables that step shortening.
 - **Breaking:** `newton_solve(...)` takes the previous load factor `lam_prev` after `state_prev`, appended to the `prev` tuple of the residual callback when not `None`. Callers that pass parameters add `None` before them.
+- **Breaking:** `newton_solve(...)` takes its arguments by position only, as it is the autograd function itself.
+- `Truss.plot(...)` pads its 2D frame relative to the model size.
 
 ### Fixed
 - `time_integration(...)` returns the gradient of a material parameter or initial temperature that is not listed in `differentiable_parameters`, which was wrong for a non-uniform initial temperature. The initial state is evaluated from the material without a solve.
 - `IBOF_closure(...)` takes an unbatched `3x3` tensor, as its docstring states, and tensors with more than one batch dimension, which raised a `RuntimeError` in `symm(...)`.
+- `Shell.plot(...)` takes the `u` of `solve(...)` with its rotations, which raised a shape error.
+- `Planar.plot(...)` labels nodes with `node_labels=True` alone, which also needed `node_markers=True`.
+- 2D plots size their boundary condition glyphs by the bounding-box diagonal, as 3D plots do.
 
 ## Version 0.14.2 - November 11 2026
 
