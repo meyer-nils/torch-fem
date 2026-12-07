@@ -370,10 +370,24 @@ class FEM(ABC):
         xi = xi.to(nodes.device)
         b = self.etype.B(xi)
         J = torch.einsum("...iN, ANj -> ...Aij", b, nodes)
-        detJ = torch.linalg.det(J)
+        # Closed form inverse
+        if J.shape[-1] == 2:
+            J11, J12, J21, J22 = J.flatten(-2).unbind(-1)
+            detJ = J11 * J22 - J12 * J21
+            adjJ = torch.stack([J22, -J12, -J21, J11], -1).unflatten(-1, (2, 2))
+        else:
+            r1, r2, r3 = J.unbind(-2)
+            cross = torch.linalg.cross
+            c1, c2, c3 = cross(r2, r3), cross(r3, r1), cross(r1, r2)
+            detJ = torch.linalg.vecdot(r1, c1)
+            adjJ = torch.stack([c1, c2, c3], -1)
         if torch.any(detJ <= 0.0):
             raise ValueError("Negative Jacobian. Check element numbering.")
-        B = torch.linalg.solve(J, b.unsqueeze(-3))
+        adjJ /= detJ[..., None, None]
+        d = J.shape[-1]
+        eye = torch.eye(d, dtype=b.dtype, device=b.device)
+        C = torch.einsum("...jN,ik->...ijNk", b, eye).flatten(-2).flatten(-3, -2)
+        B = (adjJ.flatten(-2) @ C).unflatten(-1, (-1, d)).mT
         return self.etype.N(xi), B, detJ
 
     def near_null_space(self) -> Tensor:
@@ -839,13 +853,15 @@ class FEM(ABC):
         # Indexes of constrained degrees of freedom
         con = torch.nonzero(self.constraints.ravel(), as_tuple=False).ravel()
 
-        # Initialize variables to be computed
+        # Initialize variables to be computed, without the integration point axis
+        # where its average is all that is returned
+        ip = () if aggregate_integration_points else (self.n_int,)
         u = torch.zeros(N, self.n_nod, self.n_dof_per_node)
         f = torch.zeros(N, self.n_nod, self.n_dof_per_node)
-        flux = torch.zeros(N, self.n_int, self.n_elem, *self.n_flux)
-        grad = torch.zeros(N, self.n_int, self.n_elem, *self.n_flux)
+        flux = torch.zeros(N, *ip, self.n_elem, *self.n_flux)
+        grad = torch.zeros(N, *ip, self.n_elem, *self.n_flux)
         grad[...] = self.initial_grad
-        state = torch.zeros(N, self.n_int, self.n_elem, self.n_state)
+        state = torch.zeros(N, *ip, self.n_elem, self.n_state)
 
         newton = (
             f"rtol {rtol:.0e} | atol {atol:.0e} | <={max_iter} it"
@@ -868,9 +884,10 @@ class FEM(ABC):
         # Running state, advanced by substeps and stored at requested increments
         u_cur = u[0].clone()
         f_cur = f[0].clone()
-        grad_cur = grad[0].clone()
-        flux_cur = flux[0].clone()
-        state_cur = state[0].clone()
+        grad_cur = torch.zeros(self.n_int, self.n_elem, *self.n_flux)
+        grad_cur[...] = self.initial_grad
+        flux_cur = torch.zeros(self.n_int, self.n_elem, *self.n_flux)
+        state_cur = torch.zeros(self.n_int, self.n_elem, self.n_state)
 
         # Pseudo time and the fraction of an increment attempted per substep, both
         # carried across increments. A fraction rescales to each increment's span.
@@ -988,52 +1005,30 @@ class FEM(ABC):
             # Carry the achieved fraction into the next increment
             step_frac = min(step_size / abs(span), 1.0) if span != 0.0 else 1.0
 
-            # Store the results at the requested increment
-            u[n] = u_cur
-            f[n] = f_cur
-            grad[n] = grad_cur
-            flux[n] = flux_cur
-            state[n] = state_cur
+            # Store the results at the requested increment, if it is returned
+            if return_intermediate or n == N - 1:
+                u[n] = u_cur
+                f[n] = f_cur
+                # The material works in the first Piola stress, converted before
+                # averaging over the integration points.
+                stress = flux_cur
+                if isinstance(self.material, MechanicsMaterial) and self.finite_strain:
+                    stress = self.material.cauchy(flux_cur, grad_cur, state_cur)
+                fields = (stress, grad_cur, state_cur)
+                if aggregate_integration_points:
+                    fields = [x.mean(dim=0) for x in fields]
+                flux[n], grad[n], state[n] = fields
             self.stabilization_energy[n] = energy
 
             report.end()
 
         report.close()
 
-        u, f, flux, grad, state = self._outputs(
-            u,
-            f,
-            flux,
-            grad,
-            state,
-            aggregate_integration_points,
-            track_parameter_gradients,
-        )
-        if not return_intermediate:
-            u, f, flux, grad, state = (x[-1] for x in (u, f, flux, grad, state))
-        return u, f, flux, grad, state
-
-    def _outputs(
-        self,
-        u: Tensor,
-        f: Tensor,
-        flux: Tensor,
-        grad: Tensor,
-        state: Tensor,
-        aggregate_integration_points: bool,
-        track_parameter_gradients: bool,
-    ) -> tuple[Tensor, Tensor, Tensor, Tensor, Tensor]:
-        """Results of a solve as returned, with a leading increment axis."""
-        # The material works in the first Piola stress, converted before averaging.
-        if isinstance(self.material, MechanicsMaterial) and self.material.finite_strain:
-            flux = self.material.cauchy(flux, grad, state)
-
-        # Rebinding rather than mutating, so what the autograd graph captured holds
-        if aggregate_integration_points:
-            flux, grad, state = (x.mean(dim=1) for x in (flux, grad, state))
         flux, grad = flux.squeeze((-2, -1)), grad.squeeze((-2, -1))
         if not track_parameter_gradients:
             u, f, flux, grad, state = (x.detach() for x in (u, f, flux, grad, state))
+        if not return_intermediate:
+            u, f, flux, grad, state = (x[-1] for x in (u, f, flux, grad, state))
         return u, f, flux, grad, state
 
 
@@ -1198,15 +1193,15 @@ class Mechanics(FEM, ABC):
 
             # Compute element stiffness matrix.
             if need_k:
-                BCB = torch.empty(self.n_elem, n_dof, n_dof, device=du.device)
-                chunk = 2**16  # elements per call
+                # Weight of each element at this integration point
+                dV = self.compute_k(detJ[i], torch.ones(self.n_elem, 1, 1)).mul_(w)
+                if k is None:
+                    k = torch.zeros(self.n_elem, n_dof, n_dof, device=du.device)
+                chunk = 2**15  # elements per call
                 for start in range(0, self.n_elem, chunk):
                     c = slice(start, start + chunk)
                     bcb = self.compute_bcb(B[i][c], ddsdde[c])
-                    BCB[c].view(bcb.shape).copy_(bcb)
-                k_i = self.compute_k(detJ[i], BCB).mul_(w)
-                k = k_i if k is None else k.add_(k_i)
-                del BCB, k_i
+                    k[c].view(bcb.shape).addcmul_(bcb, dV[c][..., None, None])
 
         return k, f, grad_new, flux_new, state_new
 
@@ -1431,9 +1426,15 @@ class Mechanics(FEM, ABC):
         report.close()
 
         u, f, flux, grad, state, lam = (torch.stack(x) for x in zip(*steps))
-        u, f, flux, grad, state = self._outputs(
-            u, f, flux, grad, state, aggregate_integration_points, track
-        )
+        # The material works in the first Piola stress, converted before averaging
+        # over the integration points.
+        if isinstance(self.material, MechanicsMaterial) and self.finite_strain:
+            flux = self.material.cauchy(flux, grad, state)
+        if aggregate_integration_points:
+            flux, grad, state = (x.mean(dim=1) for x in (flux, grad, state))
+        flux, grad = flux.squeeze((-2, -1)), grad.squeeze((-2, -1))
+        if not track:
+            u, f, flux, grad, state = (x.detach() for x in (u, f, flux, grad, state))
         return u, f, flux, grad, state, lam if track else lam.detach()
 
     def solve_modes(self, n_modes: int) -> tuple[Tensor, Tensor]:

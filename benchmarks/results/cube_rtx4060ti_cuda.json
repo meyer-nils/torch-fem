@@ -4,78 +4,78 @@
   "python": "3.12.12",
   "libraries": "PyTorch 2.10.0+cu126, CUDA 12.6",
   "dtype": "float64",
-  "commit": "a8c8b91",
+  "commit": "93e6d89",
   "problem": "cube_hexa_extension",
   "rows": [
     {
       "N": 20,
       "dofs": 24000,
-      "setup_s": 0.004,
-      "fwd_s": 0.1481,
-      "bwd_s": 0.1054,
+      "setup_s": 0.006,
+      "fwd_s": 0.1169,
+      "bwd_s": 0.0809,
       "peak_ram_mb": null,
-      "peak_vram_mb": 462.0,
-      "solver": "cg | iterative | amg | amgx | cuda"
+      "peak_vram_mb": 200.0,
+      "solver": "cg | iterative | jacobi | torch | cuda"
     },
     {
       "N": 30,
       "dofs": 81000,
-      "setup_s": 0.0136,
-      "fwd_s": 0.3625,
-      "bwd_s": 0.2367,
+      "setup_s": 0.01,
+      "fwd_s": 0.3011,
+      "bwd_s": 0.2191,
       "peak_ram_mb": null,
-      "peak_vram_mb": 870.0,
-      "solver": "cg | iterative | amg | amgx | cuda"
+      "peak_vram_mb": 718.0,
+      "solver": "cg | iterative | jacobi | torch | cuda"
     },
     {
       "N": 40,
       "dofs": 192000,
-      "setup_s": 0.0211,
-      "fwd_s": 0.8497,
-      "bwd_s": 0.5569,
+      "setup_s": 0.0218,
+      "fwd_s": 0.6733,
+      "bwd_s": 0.5284,
       "peak_ram_mb": null,
-      "peak_vram_mb": 1816.0,
-      "solver": "cg | iterative | amg | amgx | cuda"
+      "peak_vram_mb": 1352.0,
+      "solver": "cg | iterative | jacobi | torch | cuda"
     },
     {
       "N": 50,
       "dofs": 375000,
-      "setup_s": 0.0415,
-      "fwd_s": 1.6474,
-      "bwd_s": 1.0888,
+      "setup_s": 0.0406,
+      "fwd_s": 1.3491,
+      "bwd_s": 1.1564,
       "peak_ram_mb": null,
-      "peak_vram_mb": 3608.0,
-      "solver": "cg | iterative | amg | amgx | cuda"
+      "peak_vram_mb": 2806.0,
+      "solver": "cg | iterative | jacobi | torch | cuda"
     },
     {
       "N": 60,
       "dofs": 648000,
-      "setup_s": 0.068,
-      "fwd_s": 2.7059,
-      "bwd_s": 1.7803,
+      "setup_s": 0.073,
+      "fwd_s": 2.4213,
+      "bwd_s": 2.1957,
       "peak_ram_mb": null,
-      "peak_vram_mb": 6252.0,
-      "solver": "cg | iterative | amg | amgx | cuda"
+      "peak_vram_mb": 4528.0,
+      "solver": "cg | iterative | jacobi | torch | cuda"
     },
     {
       "N": 70,
       "dofs": 1029000,
-      "setup_s": 0.1079,
-      "fwd_s": 5.0517,
-      "bwd_s": 3.6599,
+      "setup_s": 0.1067,
+      "fwd_s": 4.0696,
+      "bwd_s": 3.8853,
       "peak_ram_mb": null,
-      "peak_vram_mb": 10012.0,
-      "solver": "cg | iterative | amg | amgx | cuda"
+      "peak_vram_mb": 7382.0,
+      "solver": "cg | iterative | jacobi | torch | cuda"
     },
     {
       "N": 80,
       "dofs": 1536000,
-      "setup_s": 0.1591,
-      "fwd_s": 7.4245,
-      "bwd_s": 5.3219,
+      "setup_s": 0.1592,
+      "fwd_s": 6.4964,
+      "bwd_s": 6.4898,
       "peak_ram_mb": null,
-      "peak_vram_mb": 15165.0,
-      "solver": "cg | iterative | amg | amgx | cuda"
+      "peak_vram_mb": 11072.0,
+      "solver": "cg | iterative | jacobi | torch | cuda"
     }
   ]
 }

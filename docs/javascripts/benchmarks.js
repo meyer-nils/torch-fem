@@ -6,7 +6,9 @@
   const COLORS = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd", "#8c564b", "#e377c2", "#7f7f7f"];
   const PRECONDITIONERS = { amg: "AMG", jacobi: "Jacobi", none: "no preconditioner" };
   // Shared axis ranges, so that the problems compare directly.
-  const RANGE = { dofs: [9e3, 2e7], time: [0.1, 100], memory: [0.1, 100] };
+  const RANGE = { dofs: [1e4, 1e7], time: [0.1, 100], memory: [0.1, 100] };
+  // Common device memory sizes in GB, marked in the memory plot for orientation.
+  const MEMORY_GUIDES = [8, 16, 32];
 
   // "cg | iterative | amg | torch | cpu" -> "CG, AMG"
   const solver = (text) => {
@@ -44,14 +46,23 @@
   // Colors follow the light or dark scheme of the page.
   const layout = () => {
     const style = getComputedStyle(document.body);
-    const foreground = style.getPropertyValue("--md-default-fg-color").trim();
+    // Resolved by the browser, as Plotly cannot read the `hsla(225deg, ...)` of the dark scheme.
+    const themeColor = (name) => {
+      const probe = document.body.appendChild(document.createElement("span"));
+      probe.style.color = `var(${name})`;
+      const resolved = getComputedStyle(probe).color;
+      probe.remove();
+      return resolved;
+    };
+    const foreground = themeColor("--md-default-fg-color");
+    const light = themeColor("--md-default-fg-color--light");
     const axis = (title, range, power) => ({
       title: { text: title },
       type: "log",
       range: range.map(Math.log10),
       dtick: 1,
       exponentformat: power ? "power" : "none",
-      gridcolor: style.getPropertyValue("--md-default-fg-color--lightest").trim(),
+      gridcolor: themeColor("--md-default-fg-color--lightest"),
       linecolor: foreground,
       mirror: true,
       ticks: "outside",
@@ -65,6 +76,29 @@
       yaxis: axis("Time (s)", RANGE.time, false),
       yaxis2: axis("Peak memory (GB)", RANGE.memory, false),
       showlegend: false,
+      shapes: MEMORY_GUIDES.map((gb) => ({
+        type: "line",
+        layer: "below",
+        xref: "x2 domain",
+        x0: 0,
+        x1: 1,
+        yref: "y2",
+        y0: gb,
+        y1: gb,
+        line: { color: light, width: 1.5 },
+      })),
+      // On a log axis, an annotation takes the logarithm of its position.
+      annotations: MEMORY_GUIDES.map((gb) => ({
+        text: `${gb} GB`,
+        showarrow: false,
+        xref: "x2 domain",
+        x: 1,
+        xanchor: "right",
+        yref: "y2",
+        y: Math.log10(gb),
+        yanchor: "top",
+        font: { size: 10, color: light },
+      })),
       margin: { t: 10, r: 10, b: 50, l: 60 },
       font: { family: style.fontFamily, color: foreground },
       paper_bgcolor: "rgba(0,0,0,0)",

@@ -67,7 +67,7 @@ def setup(N, method=None, preconditioner=None):
 
 PROBLEM = Problem(
     id="thermal_slab_simp",
-    default_N=[128, 256, 512, 1024, 2048],
+    default_N=[256, 512, 1024, 2048],
     setup=setup,
 )
 

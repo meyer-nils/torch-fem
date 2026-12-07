@@ -1,49 +1,39 @@
 {
-  "hardware": "Apple M1 Pro",
+  "hardware": "M1 Pro",
   "device": "cpu",
   "python": "3.12.13",
   "libraries": "SciPy 1.18.1, PyTorch 2.14.0",
   "dtype": "float64",
-  "commit": "fa4c589",
+  "commit": "93e6d89",
   "problem": "thermal_slab_simp",
   "rows": [
     {
-      "N": 128,
-      "dofs": 16770,
-      "setup_s": 0.0239,
-      "fwd_s": 0.1147,
-      "bwd_s": 0.032,
-      "peak_ram_mb": 537.1,
-      "peak_vram_mb": null,
-      "solver": "cg | iterative | amg | torch | cpu"
-    },
-    {
       "N": 256,
       "dofs": 66306,
-      "setup_s": 0.0886,
-      "fwd_s": 0.3133,
-      "bwd_s": 0.0898,
-      "peak_ram_mb": 838.2,
+      "setup_s": 0.0887,
+      "fwd_s": 0.215,
+      "bwd_s": 0.0631,
+      "peak_ram_mb": 834.1,
       "peak_vram_mb": null,
       "solver": "cg | iterative | amg | torch | cpu"
     },
     {
       "N": 512,
       "dofs": 263682,
-      "setup_s": 0.3479,
-      "fwd_s": 1.1222,
-      "bwd_s": 0.2714,
-      "peak_ram_mb": 2047.9,
+      "setup_s": 0.3526,
+      "fwd_s": 0.8075,
+      "bwd_s": 0.1826,
+      "peak_ram_mb": 2061.9,
       "peak_vram_mb": null,
       "solver": "cg | iterative | amg | torch | cpu"
     },
     {
       "N": 1024,
       "dofs": 1051650,
-      "setup_s": 1.4262,
-      "fwd_s": 3.9389,
-      "bwd_s": 1.0046,
-      "peak_ram_mb": 6826.8,
+      "setup_s": 1.3874,
+      "fwd_s": 3.6128,
+      "bwd_s": 0.6128,
+      "peak_ram_mb": 5496.7,
       "peak_vram_mb": null,
       "solver": "cg | iterative | amg | torch | cpu"
     }
