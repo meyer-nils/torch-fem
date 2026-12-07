@@ -383,7 +383,7 @@ class FEM(ABC):
             adjJ = torch.stack([c1, c2, c3], -1)
         if torch.any(detJ <= 0.0):
             raise ValueError("Negative Jacobian. Check element numbering.")
-        B = adjJ @ b.unsqueeze(-3) / detJ[..., None, None]
+        B = (b.mT.unsqueeze(-3) @ adjJ.mT / detJ[..., None, None]).mT
         return self.etype.N(xi), B, detJ
 
     def near_null_space(self) -> Tensor:
