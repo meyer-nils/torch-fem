@@ -1,5 +1,5 @@
 {
-  "hardware": "Apple M1 Pro",
+  "hardware": "M1 Pro",
   "device": "cpu",
   "python": "3.12.13",
   "libraries": "SciPy 1.18.1, PyTorch 2.14.0",
@@ -7,16 +7,6 @@
   "commit": "94b4253",
   "problem": "thermal_slab_simp",
   "rows": [
-    {
-      "N": 128,
-      "dofs": 16770,
-      "setup_s": 0.0226,
-      "fwd_s": 0.0909,
-      "bwd_s": 0.0255,
-      "peak_ram_mb": 536.8,
-      "peak_vram_mb": null,
-      "solver": "cg | iterative | amg | torch | cpu"
-    },
     {
       "N": 256,
       "dofs": 66306,

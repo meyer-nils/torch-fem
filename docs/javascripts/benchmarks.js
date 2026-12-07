@@ -6,7 +6,7 @@
   const COLORS = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd", "#8c564b", "#e377c2", "#7f7f7f"];
   const PRECONDITIONERS = { amg: "AMG", jacobi: "Jacobi", none: "no preconditioner" };
   // Shared axis ranges, so that the problems compare directly.
-  const RANGE = { dofs: [9e3, 2e7], time: [0.1, 100], memory: [0.1, 100] };
+  const RANGE = { dofs: [1e4, 1e7], time: [0.1, 100], memory: [0.1, 100] };
   // Common device memory sizes in GB, marked in the memory plot for orientation.
   const MEMORY_GUIDES = [8, 16, 32];
 
@@ -46,15 +46,23 @@
   // Colors follow the light or dark scheme of the page.
   const layout = () => {
     const style = getComputedStyle(document.body);
-    const foreground = style.getPropertyValue("--md-default-fg-color").trim();
-    const light = style.getPropertyValue("--md-default-fg-color--light").trim();
+    // Resolved by the browser, as Plotly cannot read the `hsla(225deg, ...)` of the dark scheme.
+    const themeColor = (name) => {
+      const probe = document.body.appendChild(document.createElement("span"));
+      probe.style.color = `var(${name})`;
+      const resolved = getComputedStyle(probe).color;
+      probe.remove();
+      return resolved;
+    };
+    const foreground = themeColor("--md-default-fg-color");
+    const light = themeColor("--md-default-fg-color--light");
     const axis = (title, range, power) => ({
       title: { text: title },
       type: "log",
       range: range.map(Math.log10),
       dtick: 1,
       exponentformat: power ? "power" : "none",
-      gridcolor: style.getPropertyValue("--md-default-fg-color--lightest").trim(),
+      gridcolor: themeColor("--md-default-fg-color--lightest"),
       linecolor: foreground,
       mirror: true,
       ticks: "outside",
