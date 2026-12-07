@@ -4,7 +4,7 @@ icon: lucide/gauge
 
 # Performance
 
-Scaling behavior of *torch-fem* on four benchmark problems across several machines. The plotted time is the total of three phases, each of which is recorded separately in the [result files](https://github.com/meyer-nils/torch-fem/tree/main/benchmarks/results):
+Scaling behavior of *torch-fem* on four benchmark problems across several machines. Each problem has two plots against the number of degrees of freedom: total time and peak memory. The time is the sum of three phases, recorded separately in the [result files](https://github.com/meyer-nils/torch-fem/tree/main/benchmarks/results):
 
 1. **Setup:** mostly computing the sparsity pattern.
 
@@ -12,7 +12,7 @@ Scaling behavior of *torch-fem* on four benchmark problems across several machin
 
 3. **Backward pass:** reverse-mode AD through the solve via `autograd`.
 
-Dashed lines are CPUs and solid lines GPUs. Click a machine below a plot to hide or show it. A point shows its forward and backward time and its solver on hover.
+Dashed lines are CPUs and solid lines GPUs. Click a machine below a plot to hide or show it. Hover over a point to see its forward and backward times as well as its solver configuration.
 
 ## Cube extension
 
@@ -21,7 +21,10 @@ Dashed lines are CPUs and solid lines GPUs. Click a machine below a plot to hide
 ![Cube extension, displacement magnitude](images/benchmark/cube_model_dark.png#only-dark){ width="420" }
 </figure>
 
-A unit cube from linear hexahedra with $N$ nodes along each edge ($3N^3$ degrees of freedom) in isotropic linear elasticity ($E = 1000$, $\nu = 0.3$), clamped at $x = 0$ and pulled to $u_x = 0.1$ at $x = 1$. The backward pass takes the gradient of `u.sum()` with respect to the nodal forces.
+A cube clamped on one face and pulled on the opposite one. It is the simplest and best-conditioned problem and serves as the baseline. The backward pass differentiates the displacements with respect to the nodal forces.
+
+- **Mesh:** linear hexahedra with $N$ nodes per edge, $3N^3$ degrees of freedom.
+- **Material:** isotropic linear elasticity.
 
 <div class="benchmark" data-problem="cube_hexa_extension"></div>
 
@@ -32,7 +35,10 @@ A unit cube from linear hexahedra with $N$ nodes along each edge ($3N^3$ degrees
 ![Heated slab, temperature field](images/benchmark/thermal_model_dark.png#only-dark){ width="420" }
 </figure>
 
-A quasi-2D slab on $[0,2] \times [0,1]$, one layer of cubic hexahedra deep and $N$ elements along the long edge, carrying SIMP-penalized conductivity $k(\rho) = k_\text{min} + (k_\text{max} - k_\text{min})\rho^3$ at uniform $\rho = 0.5$. It is cold at $x = 0$ and heated by a uniform flux at $x = 2$; the backward pass is the adjoint sensitivity of the thermal compliance with respect to the per-element densities. This mirrors the *thermal-mesh* problem of the [mosaic benchmark suite](https://github.com/pasteurlabs/mosaic).
+Steady heat conduction in a slab one element thick, as in thermal topology optimization. With one unknown per node instead of three, the matrix has far fewer entries per row, which makes this the cheapest problem per degree of freedom. The backward pass computes the sensitivity of the thermal compliance to the density of every element. The problem follows the *thermal-mesh* case of the [mosaic benchmark suite](https://github.com/pasteurlabs/mosaic).
+
+- **Mesh:** $N \times N/2$ linear hexahedra in the plane, about $N^2$ degrees of freedom.
+- **Material:** isotropic conductivity, SIMP-interpolated at a uniform density of 0.5.
 
 <div class="benchmark" data-problem="thermal_slab_simp"></div>
 
@@ -43,7 +49,10 @@ A quasi-2D slab on $[0,2] \times [0,1]$, one layer of cubic hexahedra deep and $
 ![SIMP cantilever, density field on the deflected beam](images/benchmark/topopt_model_dark.png#only-dark){ width="420" }
 </figure>
 
-A cantilever on $[0,2] \times [0,1] \times [0,1]$ of $2N \times N \times N$ cubic hexahedra, carrying SIMP-penalized stiffness $E(\rho) = E_\text{min} + (E_\text{max} - E_\text{min})\rho^3$ at $E_\text{max} = 70{,}000$. It is clamped at $x = 0$ and pulled down by a uniform traction at $x = 2$; the backward pass is the adjoint sensitivity of the compliance $C = \mathbf{F}^\top \mathbf{u}$ with respect to the per-element densities. Those are random, $\rho \sim \mathcal{N}(0.5, 0.3)$ clipped to $[0.05, 0.95]$, which spreads element stiffness over a factor of 762 and roughly doubles the iteration count of the preconditioned solver. This mirrors the *structural-mesh* problem of the [mosaic benchmark suite](https://github.com/pasteurlabs/mosaic) and reproduces its published compliances to a relative error of $10^{-7}$.
+A cantilever beam under a tip load with random densities, to worsen the problem conditioning. The backward pass computes the sensitivity of the compliance to the density of every element. The problem follows the *structural-mesh* case of the [mosaic benchmark suite](https://github.com/pasteurlabs/mosaic) and reproduces its published compliances.
+
+- **Mesh:** $2N \times N \times N$ linear hexahedra, about $6N^3$ degrees of freedom.
+- **Material:** isotropic linear elasticity, SIMP-interpolated with random densities between 0.05 and 0.95.
 
 <div class="benchmark" data-problem="structural_cantilever_simp"></div>
 
@@ -54,7 +63,10 @@ A cantilever on $[0,2] \times [0,1] \times [0,1]$ of $2N \times N \times N$ cubi
 ![Neo-Hookean stretch, displacement magnitude at a 2x stretch](images/benchmark/hyperelasticity_model_dark.png#only-dark){ width="420" }
 </figure>
 
-A box of Neo-Hookean material stretched to ten times its length in 10 increments, geometric in the stretch, with full Newton iterations, mirroring the [large stretch example](https://github.com/meyer-nils/torch-fem/blob/main/examples/basic/solid/large_stretch.ipynb). Only $y$ and $z$ are refined, with $N$ nodes each over four cubic elements along the stretch direction ($15N^2$ degrees of freedom), since the solution is homogeneous and a longer stretch drives the tangent indefinite. The forward solution matches the analytical uniaxial response; the backward pass is the adjoint of the total reaction force with respect to the Lamé parameters, as used in material calibration.
+A box stretched to ten times its length in 10 load steps, mirroring the [large stretch example](https://github.com/meyer-nils/torch-fem/blob/main/examples/basic/solid/large_stretch.ipynb). Each step needs several Newton iterations, each with its own assembly and linear solve, so this problem is far more expensive per degree of freedom than the linear ones. The backward pass differentiates the reaction force with respect to the material parameters, as in material calibration.
+
+- **Mesh:** linear hexahedra, four along the stretch and $N$ nodes along each edge of the cross section, $15N^2$ degrees of freedom.
+- **Material:** compressible Neo-Hookean.
 
 <div class="benchmark" data-problem="hyperelasticity_stretch"></div>
 
