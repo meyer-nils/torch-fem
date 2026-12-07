@@ -1208,15 +1208,15 @@ class Mechanics(FEM, ABC):
 
             # Compute element stiffness matrix.
             if need_k:
-                BCB = torch.empty(self.n_elem, n_dof, n_dof, device=du.device)
-                chunk = 2**16  # elements per call
+                # Weight of each element at this integration point
+                dV = self.compute_k(detJ[i], torch.ones(self.n_elem, 1, 1)).mul_(w)
+                if k is None:
+                    k = torch.zeros(self.n_elem, n_dof, n_dof, device=du.device)
+                chunk = 2**15  # elements per call
                 for start in range(0, self.n_elem, chunk):
                     c = slice(start, start + chunk)
                     bcb = self.compute_bcb(B[i][c], ddsdde[c])
-                    BCB[c].view(bcb.shape).copy_(bcb)
-                k_i = self.compute_k(detJ[i], BCB).mul_(w)
-                k = k_i if k is None else k.add_(k_i)
-                del BCB, k_i
+                    k[c].view(bcb.shape).addcmul_(bcb, dV[c][..., None, None])
 
         return k, f, grad_new, flux_new, state_new
 
