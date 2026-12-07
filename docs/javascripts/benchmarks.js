@@ -7,6 +7,8 @@
   const PRECONDITIONERS = { amg: "AMG", jacobi: "Jacobi", none: "no preconditioner" };
   // Shared axis ranges, so that the problems compare directly.
   const RANGE = { dofs: [9e3, 2e7], time: [0.1, 100], memory: [0.1, 100] };
+  // Common device memory sizes in GB, marked in the memory plot for orientation.
+  const MEMORY_GUIDES = [8, 16, 32];
 
   // "cg | iterative | amg | torch | cpu" -> "CG, AMG"
   const solver = (text) => {
@@ -45,6 +47,7 @@
   const layout = () => {
     const style = getComputedStyle(document.body);
     const foreground = style.getPropertyValue("--md-default-fg-color").trim();
+    const light = style.getPropertyValue("--md-default-fg-color--light").trim();
     const axis = (title, range, power) => ({
       title: { text: title },
       type: "log",
@@ -65,6 +68,29 @@
       yaxis: axis("Time (s)", RANGE.time, false),
       yaxis2: axis("Peak memory (GB)", RANGE.memory, false),
       showlegend: false,
+      shapes: MEMORY_GUIDES.map((gb) => ({
+        type: "line",
+        layer: "below",
+        xref: "x2 domain",
+        x0: 0,
+        x1: 1,
+        yref: "y2",
+        y0: gb,
+        y1: gb,
+        line: { color: light, width: 1.5 },
+      })),
+      // On a log axis, an annotation takes the logarithm of its position.
+      annotations: MEMORY_GUIDES.map((gb) => ({
+        text: `${gb} GB`,
+        showarrow: false,
+        xref: "x2 domain",
+        x: 1,
+        xanchor: "right",
+        yref: "y2",
+        y: Math.log10(gb),
+        yanchor: "top",
+        font: { size: 10, color: light },
+      })),
       margin: { t: 10, r: 10, b: 50, l: 60 },
       font: { family: style.fontFamily, color: foreground },
       paper_bgcolor: "rgba(0,0,0,0)",
