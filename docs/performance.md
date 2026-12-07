@@ -12,6 +12,8 @@ Scaling behavior of *torch-fem* on four benchmark problems across several machin
 
 3. **Backward pass:** reverse-mode AD through the solve via `autograd`.
 
+Dashed lines are CPUs and solid lines GPUs. Click a machine below a plot to hide or show it. A point shows its forward and backward time and its solver on hover.
+
 ## Cube extension
 
 <figure markdown="span">
@@ -21,11 +23,7 @@ Scaling behavior of *torch-fem* on four benchmark problems across several machin
 
 A unit cube from linear hexahedra with $N$ nodes along each edge ($3N^3$ degrees of freedom) in isotropic linear elasticity ($E = 1000$, $\nu = 0.3$), clamped at $x = 0$ and pulled to $u_x = 0.1$ at $x = 1$. The backward pass takes the gradient of `u.sum()` with respect to the nodal forces.
 
-![Total time scaling](images/benchmark/cube_timing_light.png#only-light)
-![Total time scaling](images/benchmark/cube_timing_dark.png#only-dark)
-
-![Peak RAM scaling](images/benchmark/cube_ram_light.png#only-light)
-![Peak RAM scaling](images/benchmark/cube_ram_dark.png#only-dark)
+<div class="benchmark" data-problem="cube_hexa_extension"></div>
 
 ## Thermal SIMP slab
 
@@ -36,11 +34,7 @@ A unit cube from linear hexahedra with $N$ nodes along each edge ($3N^3$ degrees
 
 A quasi-2D slab on $[0,2] \times [0,1]$, one layer of cubic hexahedra deep and $N$ elements along the long edge, carrying SIMP-penalized conductivity $k(\rho) = k_\text{min} + (k_\text{max} - k_\text{min})\rho^3$ at uniform $\rho = 0.5$. It is cold at $x = 0$ and heated by a uniform flux at $x = 2$; the backward pass is the adjoint sensitivity of the thermal compliance with respect to the per-element densities. This mirrors the *thermal-mesh* problem of the [mosaic benchmark suite](https://github.com/pasteurlabs/mosaic).
 
-![Total time scaling](images/benchmark/thermal_timing_light.png#only-light)
-![Total time scaling](images/benchmark/thermal_timing_dark.png#only-dark)
-
-![Peak RAM scaling](images/benchmark/thermal_ram_light.png#only-light)
-![Peak RAM scaling](images/benchmark/thermal_ram_dark.png#only-dark)
+<div class="benchmark" data-problem="thermal_slab_simp"></div>
 
 ## SIMP cantilever
 
@@ -51,11 +45,7 @@ A quasi-2D slab on $[0,2] \times [0,1]$, one layer of cubic hexahedra deep and $
 
 A cantilever on $[0,2] \times [0,1] \times [0,1]$ of $2N \times N \times N$ cubic hexahedra, carrying SIMP-penalized stiffness $E(\rho) = E_\text{min} + (E_\text{max} - E_\text{min})\rho^3$ at $E_\text{max} = 70{,}000$. It is clamped at $x = 0$ and pulled down by a uniform traction at $x = 2$; the backward pass is the adjoint sensitivity of the compliance $C = \mathbf{F}^\top \mathbf{u}$ with respect to the per-element densities. Those are random, $\rho \sim \mathcal{N}(0.5, 0.3)$ clipped to $[0.05, 0.95]$, which spreads element stiffness over a factor of 762 and roughly doubles the iteration count of the preconditioned solver. This mirrors the *structural-mesh* problem of the [mosaic benchmark suite](https://github.com/pasteurlabs/mosaic) and reproduces its published compliances to a relative error of $10^{-7}$.
 
-![Total time scaling](images/benchmark/topopt_timing_light.png#only-light)
-![Total time scaling](images/benchmark/topopt_timing_dark.png#only-dark)
-
-![Peak RAM scaling](images/benchmark/topopt_ram_light.png#only-light)
-![Peak RAM scaling](images/benchmark/topopt_ram_dark.png#only-dark)
+<div class="benchmark" data-problem="structural_cantilever_simp"></div>
 
 ## Neo-Hookean stretch
 
@@ -66,11 +56,7 @@ A cantilever on $[0,2] \times [0,1] \times [0,1]$ of $2N \times N \times N$ cubi
 
 A box of Neo-Hookean material stretched to ten times its length in 10 increments, geometric in the stretch, with full Newton iterations, mirroring the [large stretch example](https://github.com/meyer-nils/torch-fem/blob/main/examples/basic/solid/large_stretch.ipynb). Only $y$ and $z$ are refined, with $N$ nodes each over four cubic elements along the stretch direction ($15N^2$ degrees of freedom), since the solution is homogeneous and a longer stretch drives the tangent indefinite. The forward solution matches the analytical uniaxial response; the backward pass is the adjoint of the total reaction force with respect to the Lamé parameters, as used in material calibration.
 
-![Total time scaling](images/benchmark/hyperelasticity_timing_light.png#only-light)
-![Total time scaling](images/benchmark/hyperelasticity_timing_dark.png#only-dark)
-
-![Peak RAM scaling](images/benchmark/hyperelasticity_ram_light.png#only-light)
-![Peak RAM scaling](images/benchmark/hyperelasticity_ram_dark.png#only-dark)
+<div class="benchmark" data-problem="hyperelasticity_stretch"></div>
 
 ## Reproducing the results
 
@@ -88,13 +74,13 @@ python benchmarks/run.py -problem cube -device cuda --label rtx5090_cuda --hardw
 
 The label identifies the machine; results are written to `benchmarks/results/<problem>_<label>.json`.
 
-**2. Regenerate the plots**:
+**2. Update the plots**:
 
 ```bash
 python benchmarks/plot.py
 ```
 
-This reads all JSON files in `benchmarks/results/`, groups them by problem, and writes the timing and RAM plots to `docs/images/benchmark/<problem>_*.png`. 
+This bundles all JSON files in `benchmarks/results/` by problem into `docs/images/benchmark/results.json`, which the plots on this page read.
 
 !!! info "Acknowledgement: NVIDIA A100 80GB on LiCCA"
     The authors gratefully acknowledge the resources on the LiCCA HPC cluster of the University of Augsburg, co-funded by the Deutsche Forschungsgemeinschaft (DFG, German Research Foundation) – Project-ID 499211671.

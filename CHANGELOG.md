@@ -1,5 +1,10 @@
 # Changelog 
 
+## Unreleased
+
+### Changed
+- The performance page of the docs shows one interactive plot of time and memory per benchmark problem, drawn in the browser from the result files that `benchmarks/plot.py` bundles.
+
 ## Version 0.15.0 - December 7 2026
 
 ### Added

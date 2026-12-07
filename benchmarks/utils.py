@@ -41,11 +41,9 @@ class Case:
 
 @dataclass
 class Problem:
-    """A benchmark problem definition shared by run.py and plot.py."""
+    """A benchmark problem definition."""
 
     id: str  # stored in result JSONs and used to group them
-    title: str  # plot suite title
-    plot_prefix: str  # image filename prefix in docs/images/benchmark
     default_N: list[int]
     setup: Callable[[int, str | None, str | None], Case]
     method: str | None = None  # linear solver, None to let the size decide
