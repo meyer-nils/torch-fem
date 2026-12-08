@@ -1,9 +1,12 @@
 # Changelog 
 
-## Unreleased
+## Version 0.15.1 - December 7 2026
 
 ### Changed
+- The shape function gradients follow from a closed-form inverse of the Jacobian, which is faster than the batched linear solve it replaces.
+- `solve(...)` accumulates the element stiffness in place and keeps the fields of every integration point only where it returns them, not their average. This lowers the peak memory, by 30% in the hyperelasticity benchmark on an A100.
 - The performance page of the docs shows one interactive plot of time and memory per benchmark problem, drawn in the browser from the result files that `benchmarks/plot.py` bundles.
+- All benchmark results were re-measured on this version, with the A100 up to 8.2 million degrees of freedom in the cube and 16.8 million in the thermal benchmark.
 
 ## Version 0.15.0 - December 7 2026
 

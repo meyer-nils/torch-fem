@@ -1,0 +1,111 @@
+{
+  "hardware": "H200",
+  "device": "cuda",
+  "python": "3.13.15",
+  "libraries": "PyTorch 2.13.0+cu129, CUDA 12.9",
+  "dtype": "float64",
+  "commit": "93e6d89",
+  "problem": "hyperelasticity_stretch",
+  "rows": [
+    {
+      "N": 35,
+      "dofs": 18375,
+      "setup_s": 0.0019,
+      "fwd_s": 1.6728,
+      "bwd_s": 0.3878,
+      "peak_ram_mb": null,
+      "peak_vram_mb": 622.0,
+      "solver": "cg | iterative | jacobi | torch | cuda"
+    },
+    {
+      "N": 45,
+      "dofs": 30375,
+      "setup_s": 0.0021,
+      "fwd_s": 2.1607,
+      "bwd_s": 0.5015,
+      "peak_ram_mb": null,
+      "peak_vram_mb": 1080.0,
+      "solver": "cg | iterative | jacobi | torch | cuda"
+    },
+    {
+      "N": 55,
+      "dofs": 45375,
+      "setup_s": 0.0023,
+      "fwd_s": 2.8127,
+      "bwd_s": 0.6515,
+      "peak_ram_mb": null,
+      "peak_vram_mb": 1548.0,
+      "solver": "cg | iterative | jacobi | torch | cuda"
+    },
+    {
+      "N": 65,
+      "dofs": 63375,
+      "setup_s": 0.0026,
+      "fwd_s": 3.6013,
+      "bwd_s": 0.8257,
+      "peak_ram_mb": null,
+      "peak_vram_mb": 2206.0,
+      "solver": "cg | iterative | jacobi | torch | cuda"
+    },
+    {
+      "N": 75,
+      "dofs": 84375,
+      "setup_s": 0.0028,
+      "fwd_s": 4.6064,
+      "bwd_s": 1.0322,
+      "peak_ram_mb": null,
+      "peak_vram_mb": 2960.0,
+      "solver": "cg | iterative | jacobi | torch | cuda"
+    },
+    {
+      "N": 85,
+      "dofs": 108375,
+      "setup_s": 0.0033,
+      "fwd_s": 6.0025,
+      "bwd_s": 1.2973,
+      "peak_ram_mb": null,
+      "peak_vram_mb": 3738.0,
+      "solver": "cg | iterative | jacobi | torch | cuda"
+    },
+    {
+      "N": 95,
+      "dofs": 135375,
+      "setup_s": 0.0031,
+      "fwd_s": 6.9049,
+      "bwd_s": 1.5325,
+      "peak_ram_mb": null,
+      "peak_vram_mb": 4528.0,
+      "solver": "cg | iterative | jacobi | torch | cuda"
+    },
+    {
+      "N": 105,
+      "dofs": 165375,
+      "setup_s": 0.0033,
+      "fwd_s": 8.5403,
+      "bwd_s": 1.8411,
+      "peak_ram_mb": null,
+      "peak_vram_mb": 5464.0,
+      "solver": "cg | iterative | jacobi | torch | cuda"
+    },
+    {
+      "N": 115,
+      "dofs": 198375,
+      "setup_s": 0.0036,
+      "fwd_s": 9.9266,
+      "bwd_s": 2.1879,
+      "peak_ram_mb": null,
+      "peak_vram_mb": 6686.0,
+      "solver": "cg | iterative | jacobi | torch | cuda"
+    },
+    {
+      "N": 125,
+      "dofs": 234375,
+      "setup_s": 0.004,
+      "fwd_s": 11.6563,
+      "bwd_s": 2.5484,
+      "peak_ram_mb": null,
+      "peak_vram_mb": 7828.0,
+      "solver": "cg | iterative | jacobi | torch | cuda"
+    }
+  ]
+}
