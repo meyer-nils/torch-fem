@@ -145,7 +145,7 @@ J.G. and L.B. applied *torch-fem* in their research, ran benchmarks and validati
 # Acknowledgements
 
 We thank all contributors to *torch-fem*, in particular Andrew Everall for transversely isotropic elasticity and improvements of the sparse solvers, Johann Bouwer for the arc-length solver, Yvan Blanchard for laminate modeling, Chen-Yang Su for homogenization, Ricardo Thisted for images of the example gallery, and Vamshidhar Reddy for the harmonic response analysis.
-The authors gratefully acknowledge the resources on the LiCCA HPC cluster of the University of Augsburg, co-funded by the Deutsche Forschungsgemeinschaft (DFG, German Research Foundation), Project-ID 499211671.
+The authors gratefully acknowledge the resources on the LiCCA and LiCCAG HPC clusters of the University of Augsburg, co-funded by the Deutsche Forschungsgemeinschaft (DFG, German Research Foundation), Project-IDs 499211671 and 572310035.
 Development of *torch-fem* was funded by the Deutsche Forschungsgemeinschaft (DFG, German Research Foundation), Project-ID 549797608, and by the Bavarian State Ministry of Science and the Arts.
 
 # References

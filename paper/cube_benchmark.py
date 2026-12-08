@@ -18,6 +18,7 @@ MACHINES = (
     "rtx4060ti_cuda",
     "rtx5090_cuda",
     "a100_cuda",
+    "h200_cuda",
 )
 
 # Match the JOSS template: New Computer Modern Sans, 9 pt captions, 13.22 cm figures
@@ -39,7 +40,7 @@ for machine in MACHINES:
     ax_m.loglog(dofs, memory, label=label, **style)
 
 for ax, ylabel, ylim in (
-    (ax_t, "Time (s)", (0.1, 100)),
+    (ax_t, "Time (s)", (0.01, 100)),
     (ax_m, "Peak memory (GB)", (0.1, 100)),
 ):
     ax.set_xlabel("Degrees of freedom")
@@ -48,15 +49,20 @@ for ax, ylabel, ylim in (
     ax.set_ylim(*ylim)
     ax.yaxis.set_major_formatter(lambda y, _: f"{y:g}")
     ax.grid(True, which="major", alpha=0.25)
-# The legend fills column by column, so interleave to put CPUs and GPUs in one row each
+# The legend fills by column: pad the CPUs to four, interleave for one row each
 handles, labels = ax_m.get_legend_handles_labels()
-order = [i + j for i in range(3) for j in (0, 3)]
+handles.insert(3, plt.Line2D([], [], ls="none"))
+labels.insert(3, "")
+order = [i + j for i in range(4) for j in (0, 4)]
 fig.legend(
     [handles[i] for i in order],
     [labels[i] for i in order],
     fontsize=8,
     frameon=False,
-    ncols=3,
+    ncols=4,
+    handlelength=1.2,
+    handletextpad=0.4,
+    columnspacing=0.8,
     loc="lower center",
 )
 
