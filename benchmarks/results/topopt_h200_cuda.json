@@ -1,0 +1,101 @@
+{
+  "hardware": "H200",
+  "device": "cuda",
+  "python": "3.13.15",
+  "libraries": "PyTorch 2.13.0+cu129, CUDA 12.9",
+  "dtype": "float64",
+  "commit": "019f789",
+  "problem": "structural_cantilever_simp",
+  "rows": [
+    {
+      "N": 20,
+      "dofs": 54243,
+      "setup_s": 0.0043,
+      "fwd_s": 6.043,
+      "bwd_s": 0.1343,
+      "peak_ram_mb": null,
+      "peak_vram_mb": 886.0,
+      "solver": "cg | iterative | amg | amgx | cuda"
+    },
+    {
+      "N": 30,
+      "dofs": 175863,
+      "setup_s": 0.0059,
+      "fwd_s": 0.231,
+      "bwd_s": 0.1798,
+      "peak_ram_mb": null,
+      "peak_vram_mb": 1786.0,
+      "solver": "cg | iterative | amg | amgx | cuda"
+    },
+    {
+      "N": 40,
+      "dofs": 408483,
+      "setup_s": 0.0077,
+      "fwd_s": 0.3495,
+      "bwd_s": 0.2888,
+      "peak_ram_mb": null,
+      "peak_vram_mb": 3084.0,
+      "solver": "cg | iterative | amg | amgx | cuda"
+    },
+    {
+      "N": 50,
+      "dofs": 788103,
+      "setup_s": 0.0115,
+      "fwd_s": 0.8745,
+      "bwd_s": 0.6318,
+      "peak_ram_mb": null,
+      "peak_vram_mb": 5738.0,
+      "solver": "cg | iterative | amg | amgx | cuda"
+    },
+    {
+      "N": 60,
+      "dofs": 1350723,
+      "setup_s": 0.0162,
+      "fwd_s": 1.082,
+      "bwd_s": 1.0258,
+      "peak_ram_mb": null,
+      "peak_vram_mb": 10288.0,
+      "solver": "cg | iterative | amg | amgx | cuda"
+    },
+    {
+      "N": 70,
+      "dofs": 2132343,
+      "setup_s": 0.0233,
+      "fwd_s": 1.5988,
+      "bwd_s": 1.4299,
+      "peak_ram_mb": null,
+      "peak_vram_mb": 15904.0,
+      "solver": "cg | iterative | amg | amgx | cuda"
+    },
+    {
+      "N": 80,
+      "dofs": 3168963,
+      "setup_s": 0.0337,
+      "fwd_s": 2.2689,
+      "bwd_s": 2.0379,
+      "peak_ram_mb": null,
+      "peak_vram_mb": 23568.0,
+      "solver": "cg | iterative | amg | amgx | cuda"
+    },
+    {
+      "N": 90,
+      "dofs": 4496583,
+      "setup_s": 0.0463,
+      "fwd_s": 3.215,
+      "bwd_s": 2.8837,
+      "peak_ram_mb": null,
+      "peak_vram_mb": 33704.0,
+      "solver": "cg | iterative | amg | amgx | cuda"
+    },
+    {
+      "N": 100,
+      "dofs": 6151203,
+      "setup_s": 0.0619,
+      "fwd_s": 4.4216,
+      "bwd_s": 3.9869,
+      "peak_ram_mb": null,
+      "peak_vram_mb": 46212.0,
+      "solver": "cg | iterative | amg | amgx | cuda"
+    }
+  ]
+}
