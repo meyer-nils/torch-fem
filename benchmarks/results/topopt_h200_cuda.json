@@ -4,7 +4,7 @@
   "python": "3.13.15",
   "libraries": "PyTorch 2.13.0+cu129, CUDA 12.9",
   "dtype": "float64",
-  "commit": "019f789",
+  "commit": "93e6d89",
   "problem": "structural_cantilever_simp",
   "rows": [
     {
