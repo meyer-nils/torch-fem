@@ -65,6 +65,12 @@ for ax, ylabel, ylim in (
     ax.yaxis.set_major_formatter(lambda y, _: f"{y:g}")
     ax.grid(True, which="major", alpha=0.25)
 
+# The benchmark problem, in the empty corner of the memory plot
+inset = ax_m.inset_axes((0.59, 0.1, 0.38, 0.38))
+inset.imshow(plt.imread(Path(__file__).parent / "cube_model.png"))
+inset.axis("off")
+inset.set_title("2187 DOFs", y=-0.3, fontsize=7)
+
 # One centered legend row per device class: CPUs above GPUs
 for gpu, y in ((False, 0.075), (True, 0.0)):
     fig.legend(
