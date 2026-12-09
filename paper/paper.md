@@ -21,6 +21,7 @@ authors:
     orcid: 0009-0008-7519-5283
     affiliation: 1
   - name: Leon Böhmer
+    orcid: 0009-0007-1302-908X
     affiliation: 1
 affiliations:
   - name: Institute of Materials Resource Management, University of Augsburg, Germany
