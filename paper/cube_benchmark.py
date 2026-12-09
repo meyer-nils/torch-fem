@@ -10,16 +10,18 @@ from matplotlib import font_manager
 RESULTS = Path(__file__).parent.parent / "benchmarks" / "results"
 CM = 1 / 2.54
 
-# Result files shown in the paper: laptop, desktop and workstation CPUs; GPUs
-MACHINES = (
-    "m1_pro_cpu",
-    "i7_13700K_cpu",
-    "threadripper_pro_9975",
-    "rtx4060ti_cuda",
-    "rtx5090_cuda",
-    "a100_cuda",
-    "h200_cuda",
-)
+# Result file -> color: CPUs in oranges and GPUs in blues, each darker with speed
+MACHINES = {
+    "i7_13700K_cpu": "#fdae6b",
+    "m1_pro_cpu": "#f16913",
+    "threadripper_pro_9975": "#a63603",
+    "rtx4060ti_cuda": "#a6cee3",
+    "rtx5090_cuda": "#5aa5d6",
+    "a100_cuda": "#2171b5",
+    "h200_cuda": "#08306b",
+}
+# Memory of a GPU in GB, where its line has to end
+VRAM = {"rtx4060ti_cuda": 16, "rtx5090_cuda": 32, "a100_cuda": 80}
 
 # Match the JOSS template: New Computer Modern Sans, 9 pt captions, 13.22 cm figures
 for name in ("NewCMSans10-Book.otf", "NewCMSans10-Bold.otf"):
@@ -28,16 +30,29 @@ for name in ("NewCMSans10-Book.otf", "NewCMSans10-Bold.otf"):
 plt.rcParams.update({"font.family": "NewComputerModern Sans", "font.size": 9})
 
 fig, (ax_t, ax_m) = plt.subplots(1, 2, figsize=(13.22 * CM, 7 * CM))
-for machine in MACHINES:
+handles = {False: [], True: []}
+for machine, color in MACHINES.items():
     ds = json.loads((RESULTS / f"cube_{machine}.json").read_text())
     gpu = ds["device"] == "cuda"
     dofs = [r["dofs"] for r in ds["rows"]]
     time = [r["setup_s"] + r["fwd_s"] + r["bwd_s"] for r in ds["rows"]]
     memory = [r["peak_vram_mb" if gpu else "peak_ram_mb"] / 1024 for r in ds["rows"]]
-    style = {"marker": "o", "markersize": 3, "ls": "-" if gpu else "--"}
-    label = f"{ds['hardware']} ({'GPU' if gpu else 'CPU'})"
-    ax_t.loglog(dofs, time, **style)
-    ax_m.loglog(dofs, memory, label=label, **style)
+    style = {"marker": "o", "markersize": 3, "ls": "-" if gpu else ":"}
+    handles[gpu] += ax_t.loglog(dofs, time, color=color, label=ds["hardware"], **style)
+    # Memory depends on the problem, not the machine: one line style per device class
+    ax_m.loglog(dofs, memory, color="0.3", **style)
+    if machine in VRAM:
+        ax_m.axhline(VRAM[machine], color=color, lw=1)
+        ax_m.annotate(
+            f"{VRAM[machine]} GB",
+            (0.03, VRAM[machine]),
+            xycoords=("axes fraction", "data"),
+            xytext=(0, -1.5),
+            textcoords="offset points",
+            va="top",
+            fontsize=7,
+            color=color,
+        )
 
 for ax, ylabel, ylim in (
     (ax_t, "Time (s)", (0.01, 100)),
@@ -45,26 +60,21 @@ for ax, ylabel, ylim in (
 ):
     ax.set_xlabel("Degrees of freedom")
     ax.set_ylabel(ylabel)
-    ax.set_xlim(1.5e4, 1.2e7)
+    ax.set_xlim(1e4, 1.2e7)
     ax.set_ylim(*ylim)
     ax.yaxis.set_major_formatter(lambda y, _: f"{y:g}")
     ax.grid(True, which="major", alpha=0.25)
-# The legend fills by column: pad the CPUs to four, interleave for one row each
-handles, labels = ax_m.get_legend_handles_labels()
-handles.insert(3, plt.Line2D([], [], ls="none"))
-labels.insert(3, "")
-order = [i + j for i in range(4) for j in (0, 4)]
-fig.legend(
-    [handles[i] for i in order],
-    [labels[i] for i in order],
-    fontsize=8,
-    frameon=False,
-    ncols=4,
-    handlelength=1.2,
-    handletextpad=0.4,
-    columnspacing=0.8,
-    loc="lower center",
-)
+
+# One centered legend row per device class: CPUs above GPUs
+for gpu, y in ((False, 0.075), (True, 0.0)):
+    fig.legend(
+        handles=handles[gpu],
+        fontsize=8,
+        frameon=False,
+        ncols=4,
+        loc="lower center",
+        bbox_to_anchor=(0.5, y),
+    )
 
 fig.tight_layout(pad=0.2, rect=(0, 0.15, 1, 1))
 fig.savefig(Path(__file__).parent / "cube_benchmark.png", dpi=300)
