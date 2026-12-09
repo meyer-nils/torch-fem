@@ -16,6 +16,7 @@ authors:
     corresponding: true
     affiliation: 1
   - name: Constantin Krauß
+    orcid: 0000-0003-3401-2619
     affiliation: 2
   - name: Julian Greif
     orcid: 0009-0008-7519-5283
