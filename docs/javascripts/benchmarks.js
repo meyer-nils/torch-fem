@@ -3,10 +3,10 @@
 (() => {
   const script = document.currentScript;
   const PLOTLY = "https://cdn.plot.ly/plotly-basic-2.35.2.min.js";
-  const COLORS = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd", "#8c564b", "#e377c2", "#7f7f7f"];
+  const COLORS = ["#1f77b4", "#ff7f0e", "#2ca02c", "#d62728", "#9467bd", "#8c564b", "#e377c2", "#7f7f7f", "#bcbd22"];
   const PRECONDITIONERS = { amg: "AMG", jacobi: "Jacobi", none: "no preconditioner" };
   // Shared axis ranges, so that the problems compare directly.
-  const RANGE = { dofs: [1e4, 1e7], time: [0.1, 100], memory: [0.1, 100] };
+  const RANGE = { dofs: [1e4, 1e7], time: [0.01, 100], memory: [0.1, 100] };
   // Common device memory sizes in GB, marked in the memory plot for orientation.
   const MEMORY_GUIDES = [8, 16, 32];
 

@@ -94,5 +94,5 @@ python benchmarks/plot.py
 
 This bundles all JSON files in `benchmarks/results/` by problem into `docs/images/benchmark/results.json`, which the plots on this page read.
 
-!!! info "Acknowledgement: NVIDIA A100 80GB on LiCCA"
-    The authors gratefully acknowledge the resources on the LiCCA HPC cluster of the University of Augsburg, co-funded by the Deutsche Forschungsgemeinschaft (DFG, German Research Foundation) – Project-ID 499211671.
+!!! info "Acknowledgement: NVIDIA A100 80GB on LiCCA and NVIDIA H200 on LiCCAG"
+    The authors gratefully acknowledge the resources on the LiCCA and LiCCAG HPC clusters of the University of Augsburg, co-funded by the Deutsche Forschungsgemeinschaft (DFG, German Research Foundation) – Project-IDs 499211671 and 572310035.

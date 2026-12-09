@@ -145,6 +145,12 @@ All examples are Jupyter notebooks from the [examples directory](https://github.
 
     <span class="tag physics">mechanics</span> <span class="tag analysis">newton</span> <span class="tag material">damage</span>
 
+-   **Filament-wound pressure vessel**
+
+    [![Filament-wound pressure vessel](images/examples/basic/axisymmetric/wound_pressure_vessel.png)](examples/basic/axisymmetric/wound_pressure_vessel.html)
+
+    <span class="tag physics">mechanics</span> <span class="tag analysis">newton</span> <span class="tag material">orthotropic</span>
+
 </div>
 
 ### Shell
