@@ -91,10 +91,11 @@ The geometry defines the kinematics and the degrees of freedom per node, so shel
 Element shape-function derivatives follow from automatic differentiation, so a new element needs its shape functions and quadrature rule but no hand-written derivatives.
 
 All elements and integration points are processed at once as batched tensors.
-This keeps GPUs busy and makes the same code fast on CPUs without a compilation step, at the cost of memory: element stiffness matrices exist for all elements at once, so peak memory is reached during element integration rather than in the solver.
+This keeps GPUs busy and makes the same code fast on CPUs without a compilation step, at the cost of memory.
+Element stiffness matrices are integrated in chunks to limit temporaries but are stored for all elements at once, so peak memory is reached during element integration rather than in the solver.
 
 The material interface follows that of Abaqus user materials (UMATs).
-A material's `step` function receives the increment of the displacement gradient, the current stress, and the internal state variables, and returns the updated stress $\boldsymbol{\sigma}_n$, state $\boldsymbol{\alpha}_n$, and algorithmic tangent $\mathbb{C}_n$.
+A material's `step` function receives the increment of the displacement gradient together with the stress and internal state variables of the last converged increment, and returns the updated stress $\boldsymbol{\sigma}_n$, state $\boldsymbol{\alpha}_n$, and algorithmic tangent $\mathbb{C}_n$.
 Written in PyTorch, every material is differentiable, and a new material only needs to implement this function.
 Its tangent can be derived analytically or obtained by automatic differentiation.
 
@@ -108,15 +109,15 @@ Gradient cost and memory therefore do not grow with the number of Newton iterati
 Since the solve records no graph, the user declares $\boldsymbol{\theta}$ explicitly, by passing the tensors as `differentiable_parameters` to `solve(...)`.
 
 All linear systems, from Newton corrections to adjoint solves, pass through one sparse solver interface.
-It dispatches to a built-in PyTorch Krylov solver or to non-differentiable backends such as SciPy [@virtanen2020], Intel MKL PARDISO, pyamg [@bell2023], or AmgX [@naumov2015].
-Adjoint solves use the same backend and reuse the tangent and the preconditioner of the forward pass, such as an algebraic multigrid hierarchy.
+It dispatches to a built-in PyTorch Krylov solver or to non-differentiable backends such as SciPy [@virtanen2020], Intel MKL PARDISO, or AmgX [@naumov2015].
+Adjoint solves use the same backend and reuse the tangent and the preconditioner of the forward pass, such as an algebraic multigrid hierarchy built by PyAMG [@bell2023].
 Where a linear solve enters the autograd graph directly, as in transient heat transfer, a custom autograd function supplies its backward pass in the same way.
 *torch-fem* can thus use the fastest available solver on each device without requiring differentiable implementations, while the gradient accuracy of iterative solvers is bounded by their tolerance.
 
-\autoref{fig:benchmark} shows the resulting time and peak memory for a forward and backward pass of a linear elastic cube of hexahedral elements.
+\autoref{fig:benchmark} shows the resulting time and peak memory for a forward solve and the backward pass of the summed displacements of a linear elastic cube of hexahedral elements.
 Further machines and benchmarks, including heat transfer and nonlinear problems, are in the [documentation](https://meyer-nils.github.io/torch-fem/performance/).
 
-![Time (left) and peak memory (right) for setup, forward solve, and backward pass of a linear elastic cube (inset) over its degrees of freedom. Dotted lines are CPUs, solid lines GPUs. All runs use the conjugate gradient method of the built-in PyTorch solver, preconditioned with an algebraic multigrid hierarchy from pyamg on the CPUs and with Jacobi on the GPUs.\label{fig:benchmark}](cube_benchmark.png){ width="13.22cm" }
+![Time (left) and peak memory (right) for setup, forward solve, and backward pass of a linear elastic cube (inset) over its degrees of freedom. Dotted lines are CPUs, solid lines GPUs. All runs use double precision and the conjugate gradient method of the built-in PyTorch solver, preconditioned with an algebraic multigrid hierarchy from PyAMG on the CPUs and with Jacobi on the GPUs.\label{fig:benchmark}](cube_benchmark.png){ width="13.22cm" }
 
 # Research impact statement
 
