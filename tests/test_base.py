@@ -476,7 +476,7 @@ def test_hessian_regularization_curved_elements(mesh):
     u = nodes @ torch.rand(d, d) + torch.rand(d)
     k = model.integrate_hessian(3.0)
     f = torch.einsum("eij,ej->ei", k, u[elements].flatten(1))
-    assert torch.allclose(f, torch.zeros_like(f), atol=1e-12 * k.abs().max())
+    assert torch.allclose(f, torch.zeros_like(f), atol=1e-12 * float(k.abs().max()))
 
 
 def test_hessian_regularization_solve():
