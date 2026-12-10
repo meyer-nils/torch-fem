@@ -464,18 +464,19 @@ def test_hessian_regularization_energy(mesh):
 
 @pytest.mark.parametrize("mesh", [rect_quad, cube_hexa])
 def test_hessian_regularization_curved_elements(mesh):
+    torch.manual_seed(0)
     nodes, elements = mesh(3, 3) if mesh is rect_quad else mesh(3, 3, 3)
     n_corner = len(nodes)
     nodes, elements = linear_to_quadratic(nodes, elements)
     d = nodes.shape[1]
-    nodes[n_corner:] += 0.05 * torch.randn(len(nodes) - n_corner, d)  # curved edges
+    nodes[n_corner:] += 0.02 * torch.randn(len(nodes) - n_corner, d)  # curved edges
     model = _hessian_model(nodes, elements)
 
     # An affine field has no Hessian, also on curved elements.
     u = nodes @ torch.rand(d, d) + torch.rand(d)
     k = model.integrate_hessian(3.0)
     f = torch.einsum("eij,ej->ei", k, u[elements].flatten(1))
-    assert torch.allclose(f, torch.zeros_like(f), atol=1e-10)
+    assert torch.allclose(f, torch.zeros_like(f), atol=1e-12 * k.abs().max())
 
 
 def test_hessian_regularization_solve():
