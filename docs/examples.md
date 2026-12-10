@@ -277,6 +277,12 @@ All examples are Jupyter notebooks from the [examples directory](https://github.
 
     <span class="tag physics">mechanics</span> <span class="tag analysis">newton</span> <span class="tag material">orthotropic</span>
 
+-   **Warpage of an injection molded part**
+
+    [![Warpage of an injection molded part](images/examples/basic/solid/warpage.png)](examples/basic/solid/warpage.html)
+
+    <span class="tag physics">mechanics</span> <span class="tag analysis">newton</span> <span class="tag material">orthotropic</span>
+
 -   **Modal analysis**
 
     [![Modal analysis](images/examples/basic/solid/modal.png)](examples/basic/solid/modal.html)
