@@ -198,8 +198,8 @@ class ShellGeometry(FEM):
             mirror: Mirrors the mesh about the (x, y, z) planes, e.g. to
                 visualize symmetric halves. Warns if the nodes on a mirrored
                 plane are not constrained to enforce that symmetry.
-            show_undeformed: If True, draws the undeformed mesh as a grey
-                wireframe.
+            show_undeformed: If True, draws the undeformed mesh as a transparent
+                surface.
             axes: If True, shows labeled coordinate axes around the mesh.
             bcs: If True, renders boundary conditions on the unmirrored mesh:
                 arrows for forces and prescribed displacements, spheres at
@@ -324,8 +324,7 @@ class ShellGeometry(FEM):
 
         if show_undeformed:
             undefo = pyvista.PolyData(self.nodes.cpu().numpy(), elements)
-            edges = cast(pyvista.DataSet, undefo.extract_all_edges())
-            pl.add_mesh(edges, style="wireframe", color="grey")
+            pl.add_mesh(undefo, color="white", opacity=0.3)
 
         if bcs and self.n_dof_per_node != 1:
             points = self.nodes + u

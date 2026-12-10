@@ -60,7 +60,7 @@ class SolidGeometry(FEM):
             show_edges (bool, optional):
                 Show edges. Defaults to True.
             show_undeformed (bool, optional):
-                Show undeformed mesh. Defaults to False.
+                Show the undeformed mesh as a transparent surface. Defaults to False.
             show_outline (bool, optional):
                 Show a box around the full mesh. Defaults to False.
             axes (bool, optional):
@@ -168,12 +168,7 @@ class SolidGeometry(FEM):
 
         if show_undeformed:
             undefo = pyvista.UnstructuredGrid(elements, cell_types, self.nodes.tolist())
-            edges = (
-                undefo.separate_cells()
-                .extract_surface(nonlinear_subdivision=4, algorithm=None)
-                .extract_feature_edges()
-            )
-            pl.add_mesh(edges, style="wireframe", color="grey")
+            pl.add_mesh(undefo, color="white", opacity=0.3)
 
         if bcs and self.n_dof_per_node != 1:
             # Nodes of culled elements carry no visible boundary conditions

@@ -57,9 +57,11 @@ def show_plotter(pl, plotter=None, axes=False, camera=None):
         return
 
     # IPython ships with the notebook extra, so it is imported where it is used
-    from IPython.display import HTML, display
+    from IPython.display import display
 
-    display(HTML(viewer.value.replace("</body>", RERENDER + "</body>")))
+    # A raw bundle, as HTML() warns about markup that is a bare iframe
+    html = viewer.value.replace("</body>", RERENDER + "</body>")
+    display({"text/html": html}, raw=True)
 
 
 def _embed_gif(path: str):
