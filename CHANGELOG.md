@@ -5,6 +5,9 @@
 ### Changed
 - `Solid.plot(..., show_undeformed=True)` and `Shell.plot(..., show_undeformed=True)` draw the undeformed mesh as a transparent surface instead of a wireframe of all element edges, which was slow on large quadratic meshes.
 
+### Fixed
+- `OrthotropicElasticity3D` and its plane stress and plane strain subclasses update their engineering constants when `C` is assigned, where they kept the constants of the stiffness the material was built with. `rotate(...)` also updates the reciprocal ratios `nu_21`, `nu_31` and `nu_32`, which it left at their previous values.
+
 ## Version 0.15.1 - December 7 2026
 
 ### Changed

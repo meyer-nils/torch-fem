@@ -335,6 +335,8 @@ class OrthotropicElasticity3D(MechanicsMaterial):
         - No internal state variables (``n_state = 0``).
         - Supports batched/vectorized material parameters.
         - Supports rotation of the material coordinate system via `rotate()`.
+        - Assigning `C` updates the engineering constants from the new stiffness, as
+          a stiffness from `compute_orientation_average(...)` requires.
 
     Info: Orthotropic stiffness tensor
         The orthotropic stiffness tensor in Voigt notation has the structure
@@ -389,7 +391,7 @@ class OrthotropicElasticity3D(MechanicsMaterial):
         self.is_vectorized = self.E_1.dim() > 0
 
         # Full stiffness tensor
-        self.C = torch.zeros(*self.E_1.shape, 3, 3, 3, 3)
+        self._C = torch.zeros(*self.E_1.shape, 3, 3, 3, 3)
         F = 1 / (
             1
             - self.nu_12 * self.nu_21
@@ -418,6 +420,34 @@ class OrthotropicElasticity3D(MechanicsMaterial):
         self.C[..., 2, 1, 2, 1] = self.G_23
         self.C[..., 1, 2, 2, 1] = self.G_23
         self.C[..., 2, 1, 1, 2] = self.G_23
+
+    @property
+    def C(self) -> Tensor:
+        """The stiffness tensor. Assigning it updates the engineering constants."""
+        return self._C
+
+    @C.setter
+    def C(self, C: Tensor) -> None:
+        self._C = C
+        self._update_engineering_constants()
+
+    def _update_engineering_constants(self) -> None:
+        """Recompute the engineering constants from the stiffness tensor `C`."""
+        S = torch.linalg.inv(stiffness2voigt(self._C))
+        self.E_1 = 1 / S[..., 0, 0]
+        self.E_2 = 1 / S[..., 1, 1]
+        self.nu_12 = -S[..., 0, 1] / S[..., 0, 0]
+        self.nu_21 = -S[..., 1, 0] / S[..., 1, 1]
+        self.G_12 = 1 / S[..., -1, -1]
+        if self.dim == 3:
+            self.E_3 = 1 / S[..., 2, 2]
+            self.nu_13 = -S[..., 0, 2] / S[..., 0, 0]
+            self.nu_31 = -S[..., 2, 0] / S[..., 2, 2]
+            self.nu_23 = -S[..., 1, 2] / S[..., 1, 1]
+            self.nu_32 = -S[..., 2, 1] / S[..., 2, 2]
+            self.G_23 = 1 / S[..., 3, 3]
+            self.G_13 = 1 / S[..., 4, 4]
+        self.is_vectorized = self.E_1.dim() > 0
 
     def step(
         self,
@@ -485,23 +515,10 @@ class OrthotropicElasticity3D(MechanicsMaterial):
 
         new = copy.copy(self)
 
-        # Compute rotated stiffness tensor
+        # Compute rotated stiffness tensor, which updates the engineering constants
         new.C = torch.einsum(
             "...ijkl,...mi,...nj,...ok,...pl->...mnop", self.C, R, R, R, R
         )
-
-        # Compute rotated engineering constants
-        S = torch.linalg.inv(stiffness2voigt(new.C))
-        new.E_1 = 1 / S[..., 0, 0]
-        new.E_2 = 1 / S[..., 1, 1]
-        new.nu_12 = -S[..., 0, 1] / S[..., 0, 0]
-        new.G_12 = 1 / S[..., -1, -1]
-        if self.dim == 3:
-            new.E_3 = 1 / S[..., 2, 2]
-            new.nu_13 = -S[..., 0, 2] / S[..., 0, 0]
-            new.nu_23 = -S[..., 1, 2] / S[..., 1, 1]
-            new.G_23 = 1 / S[..., 3, 3]
-            new.G_13 = 1 / S[..., 4, 4]
         return new
 
 
@@ -621,7 +638,7 @@ class OrthotropicElasticityPlaneStress(OrthotropicElasticity3D):
         self.is_vectorized = self.E_1.dim() > 0
 
         # Stiffness tensor
-        self.C = torch.zeros(*self.E_1.shape, 2, 2, 2, 2)
+        self._C = torch.zeros(*self.E_1.shape, 2, 2, 2, 2)
         nu2 = self.nu_12 * self.nu_21
         self.C[..., 0, 0, 0, 0] = E_1 / (1 - nu2)
         self.C[..., 0, 0, 1, 1] = nu_12 * E_2 / (1 - nu2)
@@ -745,7 +762,9 @@ class OrthotropicElasticityPlaneStrain(OrthotropicElasticity3D):
             0.0 if G_23 is None else G_23,
             rho,
         )
-        self.C = self.C[..., :2, :2, :2, :2]
+        # The in-plane block keeps the 3D engineering constants, which the
+        # truncated stiffness cannot give back
+        self._C = self._C[..., :2, :2, :2, :2]
         # A transverse shear modulus stays unset where none is given
         if G_13 is None:
             del self.G_13
