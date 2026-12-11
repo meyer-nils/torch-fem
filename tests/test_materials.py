@@ -729,6 +729,29 @@ class TestOrthotropicElasticityPlaneStrain:
         assert torch.allclose(rot.G_12, ref.G_12, rtol=1e-5)
 
 
+class TestOrthotropicElasticityConstants:
+    def test_rotation_updates_the_reciprocal_poisson_ratios(self):
+        """`nu_21`, `nu_31` and `nu_32` follow from the compliance, as `nu_12` does."""
+        mat = OrthotropicElasticity3D(
+            100e3, 10e3, 5e3, 0.3, 0.2, 0.1, 4e3, 3e3, 2e3
+        ).rotate(axis_rotation(torch.tensor([0.0, 0.0, 1.0]), torch.tensor(0.3)))
+        S = torch.linalg.inv(stiffness2voigt(mat.C))
+        assert torch.allclose(mat.nu_21, -S[1, 0] / S[1, 1], rtol=1e-5)
+        assert torch.allclose(mat.nu_31, -S[2, 0] / S[2, 2], rtol=1e-5)
+        assert torch.allclose(mat.nu_32, -S[2, 1] / S[2, 2], rtol=1e-5)
+
+    def test_assigning_a_stiffness_updates_the_constants(self):
+        """A stiffness from `compute_orientation_average` replaces `C`, and every
+        constant has to describe the new stiffness afterwards."""
+        mat = OrthotropicElasticity3D(100e3, 10e3, 5e3, 0.3, 0.2, 0.1, 4e3, 3e3, 2e3)
+        other = OrthotropicElasticity3D(50e3, 20e3, 8e3, 0.1, 0.05, 0.02, 9e3, 7e3, 6e3)
+        mat.C = other.C
+        names = "E_1 E_2 E_3 nu_12 nu_21 nu_13 nu_31 nu_23 nu_32 G_12 G_13 G_23".split()
+        for name in names:
+            expected = getattr(other, name)
+            assert torch.allclose(getattr(mat, name), expected, rtol=1e-5), name
+
+
 class TestHyperelasticPlaneStress:
     @staticmethod
     def neo_hookean_3d(F, params):
