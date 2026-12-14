@@ -493,6 +493,8 @@ class OrthotropicElasticity3D(MechanicsMaterial):
         new.C = torch.einsum(
             "...ijkl,...mi,...nj,...ok,...pl->...mnop", self.C, R, R, R, R
         )
+        # A rotation with batched angles produces a batched stiffness
+        new.is_vectorized = new.C.dim() > 4
         return new
 
 
