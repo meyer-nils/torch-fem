@@ -271,12 +271,6 @@ All examples are Jupyter notebooks from the [examples directory](https://github.
 
     <span class="tag physics">mechanics</span> <span class="tag analysis">newton</span> <span class="tag material">hyperelastic</span> <span class="tag validated">Abaqus</span>
 
--   **Material rotation**
-
-    [![Material rotation](images/examples/basic/solid/material_rotation.png)](examples/basic/solid/material_rotation.html)
-
-    <span class="tag physics">mechanics</span> <span class="tag analysis">newton</span> <span class="tag material">orthotropic</span>
-
 -   **Warpage of an injection molded part**
 
     [![Warpage of an injection molded part](images/examples/basic/solid/warpage.png)](examples/basic/solid/warpage.html)
