@@ -803,51 +803,55 @@ class TestOrthotropicConductivity2D:
         )
 
 
-class TestRotatedMaterialVectorization:
+BATCHED_ROTATIONS = [
+    (
+        OrthotropicElasticityPlaneStress(100e3, 10e3, 0.3, 5e3),
+        lambda n: planar_rotation(torch.linspace(0.0, 0.6, n)),
+        (3, 2, 2, 2, 2),
+    ),
+    (
+        OrthotropicElasticity3D(100e3, 10e3, 5e3, 0.3, 0.2, 0.1, 4e3, 3e3, 2e3),
+        lambda n: torch.stack(
+            [
+                axis_rotation(torch.tensor([0.0, 0.0, 1.0]), a)
+                for a in torch.linspace(0.0, 0.4, n)
+            ]
+        ),
+        (3, 3, 3, 3, 3),
+    ),
+    (
+        OrthotropicConductivity2D(1.0, 2.0),
+        lambda n: planar_rotation(torch.linspace(0.0, 0.3, n)),
+        (3, 2, 2),
+    ),
+    (
+        OrthotropicConductivity3D(1.0, 2.0, 3.0),
+        lambda n: torch.stack(
+            [
+                axis_rotation(torch.tensor([0.0, 0.0, 1.0]), a)
+                for a in torch.linspace(0.0, 0.3, n)
+            ]
+        ),
+        (3, 3, 3),
+    ),
+]
+
+
+@pytest.mark.parametrize("material, rotation, shape", BATCHED_ROTATIONS)
+def test_rotation_by_batched_angles_is_vectorized(material, rotation, shape):
     """A rotation with batched angles produces a batched material."""
+    rotated = material.rotate(rotation(3))
+    assert _anisotropy(rotated).shape == shape
+    assert rotated.is_vectorized is True
+    assert rotated.vectorize(3) is rotated
 
-    def test_plane_stress_rotation_by_batched_angles(self):
-        mat = OrthotropicElasticityPlaneStress(100e3, 10e3, 0.3, 5e3)
-        rot = mat.rotate(planar_rotation(torch.tensor([0.0, 0.3, 0.6])))
-        assert rot.C.shape == (3, 2, 2, 2, 2)
-        assert rot.is_vectorized is True
-        assert rot.vectorize(3).C.shape == (3, 2, 2, 2, 2)
 
-    def test_3d_rotation_by_batched_rotations(self):
-        mat = OrthotropicElasticity3D(100e3, 10e3, 5e3, 0.3, 0.2, 0.1, 4e3, 3e3, 2e3)
-        R = torch.stack(
-            [
-                axis_rotation(torch.tensor([0.0, 0.0, 1.0]), torch.tensor(a))
-                for a in (0.0, 0.2, 0.4)
-            ]
-        )
-        rot = mat.rotate(R)
-        assert rot.C.shape == (3, 3, 3, 3, 3)
-        assert rot.is_vectorized is True
-
-    def test_conductivity_2d_rotation_by_batched_angles(self):
-        mat = OrthotropicConductivity2D(1.0, 2.0)
-        rot = mat.rotate(planar_rotation(torch.tensor([0.0, 0.3])))
-        assert rot.KAPPA.shape == (2, 2, 2)
-        assert rot.is_vectorized is True
-
-    def test_conductivity_3d_rotation_by_batched_rotations(self):
-        mat = OrthotropicConductivity3D(1.0, 2.0, 3.0)
-        R = torch.stack(
-            [
-                axis_rotation(torch.tensor([0.0, 0.0, 1.0]), torch.tensor(a))
-                for a in (0.0, 0.3)
-            ]
-        )
-        rot = mat.rotate(R)
-        assert rot.KAPPA.shape == (2, 3, 3)
-        assert rot.is_vectorized is True
-
-    def test_scalar_rotation_stays_unbatched(self):
-        mat = OrthotropicElasticityPlaneStress(100e3, 10e3, 0.3, 5e3)
-        rot = mat.rotate(planar_rotation(torch.pi / 2))
-        assert rot.C.shape == (2, 2, 2, 2)
-        assert rot.is_vectorized is False
+def test_rotation_by_a_single_matrix_stays_unbatched():
+    rotated = OrthotropicElasticityPlaneStress(100e3, 10e3, 0.3, 5e3).rotate(
+        planar_rotation(torch.pi / 2)
+    )
+    assert rotated.C.shape == (2, 2, 2, 2)
+    assert rotated.is_vectorized is False
 
 
 ANISOTROPIC = [
