@@ -9,6 +9,7 @@ from torchfem.materials import (
     IsotropicPlasticityPlaneStress,
     OrthotropicElasticityPlaneStress,
 )
+from torchfem.rotations import planar_rotation
 
 
 def square_plate():
@@ -96,6 +97,16 @@ def test_symmetric_laminate_decouples_membrane_and_bending():
 
     assert uz_sym < 1e-9
     assert uz_unsym > 1e-4
+
+
+def test_rotated_ply_material_matches_ply_angle():
+    """A ply at an angle shears like a rotated ply at zero angle."""
+    ply = OrthotropicElasticityPlaneStress(
+        E_1=40000.0, E_2=10000.0, nu_12=0.3, G_12=5000.0, G_13=5000.0, G_23=4000.0
+    )
+    angled = Laminate([ply], [1.0], [0.3]).vectorize(2, torch.zeros(2))
+    rotated = Laminate([ply.rotate(planar_rotation(0.3))], [1.0], [0.0])
+    assert torch.allclose(angled.As, rotated.vectorize(2, torch.zeros(2)).As)
 
 
 def test_glare_style_laminate_solves():

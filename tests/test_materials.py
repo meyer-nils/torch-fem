@@ -199,8 +199,8 @@ class TestIsotropicElasticity3D:
         mat = IsotropicElasticity3D(E, nu)
         lbd_expected = E * nu / ((1 + nu) * (1 - 2 * nu))
         G_expected = E / (2 * (1 + nu))
-        assert torch.allclose(mat.lbd, torch.tensor(lbd_expected))
-        assert torch.allclose(mat.G, torch.tensor(G_expected))
+        assert torch.allclose(mat.C[0, 0, 1, 1], torch.tensor(lbd_expected))
+        assert torch.allclose(mat.C[0, 1, 0, 1], torch.tensor(G_expected))
 
 
 class TestHyperelastic3D:
@@ -664,8 +664,16 @@ class TestTransverseIsotropicElasticityPlaneStress:
 
     def test_carries_the_transverse_shear_moduli_a_shell_needs(self):
         mat = TransverseIsotropicElasticityPlaneStress(**TI)
-        assert torch.allclose(mat.G_13, torch.tensor(TI["G_L"]))
-        assert torch.allclose(mat.G_23, torch.tensor(G_T))
+        assert torch.allclose(mat.Cs, torch.diag(torch.tensor([TI["G_L"], G_T])))
+
+    def test_transverse_shear_stiffness_rotates(self):
+        """A quarter turn swaps the moduli, and any other angle couples them."""
+        mat = TransverseIsotropicElasticityPlaneStress(**TI)
+        swapped = mat.rotate(planar_rotation(torch.pi / 2)).Cs
+        assert torch.allclose(swapped, torch.diag(torch.tensor([G_T, TI["G_L"]])))
+        R = planar_rotation(0.3)
+        assert torch.allclose(mat.rotate(R).Cs, R @ mat.Cs @ R.T)
+        assert mat.rotate(R).Cs[0, 1].abs() > 0
 
 
 class TestTransverseIsotropicElasticityPlaneStrain:
@@ -701,32 +709,56 @@ def _plane_strain():
     )
 
 
+@pytest.mark.parametrize(
+    "make",
+    [
+        lambda E: IsotropicPlasticity3D(E, 0.3, sigma_f, sigma_f_prime),
+        lambda E: IsotropicPlasticityPlaneStress(E, 0.3, sigma_f, sigma_f_prime),
+        lambda E: IsotropicPlasticityPlaneStrain(E, 0.3, sigma_f, sigma_f_prime),
+        lambda E: IsotropicPlasticity1D(E, sigma_f, sigma_f_prime),
+    ],
+)
+def test_plasticity_follows_an_assigned_stiffness(make):
+    """Halving `C` gives the response of a material built with half the modulus."""
+    scaled = make(1000.0).vectorize(N_ELEM)
+    scaled.C = 0.5 * scaled.C
+    ref = make(500.0).vectorize(N_ELEM)
+    H_inc, F, stress, state, de0, cl = _make_step_args(ref.dim, N_ELEM, ref.n_state)
+    H_inc *= 1e3
+    out = scaled.step(H_inc, F, stress, state, de0, cl, 0)
+    expected = ref.step(H_inc, F, stress, state, de0, cl, 0)
+    assert expected[1][..., 0].min() > 0
+    for a, b in zip(out, expected):
+        assert torch.allclose(a, b)
+
+
+def test_plane_strain_has_no_compliance():
+    assert not hasattr(_plane_strain(), "S")
+
+
 class TestOrthotropicElasticityPlaneStress:
     def test_identity_rotation_recovers_input_constants(self):
-        """The engineering constants are re-extracted from the compliance, so
-        rotating by the identity must return exactly what was passed in."""
-        mat = _plane_stress().rotate(torch.eye(2))
-        assert torch.allclose(mat.E_1, torch.tensor(100e3), rtol=1e-5)
-        assert torch.allclose(mat.E_2, torch.tensor(10e3), rtol=1e-5)
-        assert torch.allclose(mat.nu_12, torch.tensor(0.3), rtol=1e-5)
-        assert torch.allclose(mat.G_12, torch.tensor(5e3), rtol=1e-5)
+        """The compliance of the stiffness returns the constants passed in."""
+        S = _plane_stress().rotate(torch.eye(2)).S
+        assert torch.allclose(1 / S[0, 0], torch.tensor(100e3))
+        assert torch.allclose(1 / S[1, 1], torch.tensor(10e3))
+        assert torch.allclose(-S[0, 1] / S[0, 0], torch.tensor(0.3))
+        assert torch.allclose(1 / S[2, 2], torch.tensor(5e3))
 
     def test_rotation_by_90_deg_swaps_axes(self):
-        mat = _plane_stress().rotate(planar_rotation(torch.pi / 2))
-        assert torch.allclose(mat.E_1, torch.tensor(10e3), rtol=1e-5)
-        assert torch.allclose(mat.E_2, torch.tensor(100e3), rtol=1e-5)
-        assert torch.allclose(mat.G_12, torch.tensor(5e3), rtol=1e-5)
+        S = _plane_stress().rotate(planar_rotation(torch.pi / 2)).S
+        assert torch.allclose(1 / S[0, 0], torch.tensor(10e3))
+        assert torch.allclose(1 / S[1, 1], torch.tensor(100e3))
+        assert torch.allclose(1 / S[2, 2], torch.tensor(5e3))
 
 
 class TestOrthotropicElasticityPlaneStrain:
     def test_rotation_by_90_deg_swaps_axes(self):
-        """Plane strain constrains eps_33, so the extracted constants differ from
-        the input; compare against the unrotated material instead."""
-        ref = _plane_strain().rotate(torch.eye(2))
-        rot = _plane_strain().rotate(planar_rotation(torch.pi / 2))
-        assert torch.allclose(rot.E_1, ref.E_2, rtol=1e-5)
-        assert torch.allclose(rot.E_2, ref.E_1, rtol=1e-5)
-        assert torch.allclose(rot.G_12, ref.G_12, rtol=1e-5)
+        ref = _plane_strain()
+        rot = ref.rotate(planar_rotation(torch.pi / 2))
+        assert torch.allclose(rot.C[0, 0, 0, 0], ref.C[1, 1, 1, 1])
+        assert torch.allclose(rot.C[1, 1, 1, 1], ref.C[0, 0, 0, 0])
+        assert torch.allclose(rot.C[0, 1, 0, 1], ref.C[0, 1, 0, 1])
 
 
 class TestHyperelasticPlaneStress:

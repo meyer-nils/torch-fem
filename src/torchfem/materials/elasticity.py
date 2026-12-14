@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+from typing import cast
 
 import torch
 from torch import Tensor
@@ -24,6 +25,7 @@ class IsotropicElasticity3D(MechanicsMaterial):
         - Small-strain assumption.
         - No internal state variables (``n_state = 0``).
         - Supports batched/vectorized material parameters.
+        - Only the stiffness `C` is stored, not the constants it is built from.
 
     Info: Definition of stiffness tensor
         This class represents a 3D isotropic linear elastic material under small-strain
@@ -45,16 +47,16 @@ class IsotropicElasticity3D(MechanicsMaterial):
         self, E: Tensor | float, nu: Tensor | float, rho: Tensor | float = 1.0
     ):
         # Convert float inputs to tensors
-        self.E = torch.as_tensor(E)
-        self.nu = torch.as_tensor(nu)
+        E = torch.as_tensor(E)
+        nu = torch.as_tensor(nu)
         self.rho = torch.as_tensor(rho)
 
         # Check if the material is vectorized
-        self.is_vectorized = self.E.dim() > 0
+        self.is_vectorized = E.dim() > 0
 
         # Lame parameters
-        self.lbd = self.E * self.nu / ((1.0 + self.nu) * (1.0 - 2.0 * self.nu))
-        self.G = self.E / (2.0 * (1.0 + self.nu))
+        lbd = E * nu / ((1.0 + nu) * (1.0 - 2.0 * nu))
+        G = E / (2.0 * (1.0 + nu))
 
         # Identity tensors
         I2 = torch.eye(3)
@@ -62,8 +64,8 @@ class IsotropicElasticity3D(MechanicsMaterial):
         I4S = torch.einsum("ik,jl->ijkl", I2, I2) + torch.einsum("il,jk->ijkl", I2, I2)
 
         # Stiffness tensor
-        lbd = self.lbd[..., None, None, None, None]
-        G = self.G[..., None, None, None, None]
+        lbd = lbd[..., None, None, None, None]
+        G = G[..., None, None, None, None]
         self.C = lbd * I4 + G * I4S
 
     def step(
@@ -164,18 +166,20 @@ class IsotropicElasticityPlaneStress(IsotropicElasticity3D):
         self, E: float | Tensor, nu: float | Tensor, rho: float | Tensor = 1.0
     ):
         super().__init__(E, nu, rho)
+        E = torch.as_tensor(E)
+        nu = torch.as_tensor(nu)
 
         # Overwrite the 3D stiffness tensor with a 2D plane stress tensor
-        fac = self.E / (1.0 - self.nu**2)
-        self.C = torch.zeros(*self.E.shape, 2, 2, 2, 2)
+        fac = E / (1.0 - nu**2)
+        self.C = torch.zeros(*E.shape, 2, 2, 2, 2)
         self.C[..., 0, 0, 0, 0] = fac
-        self.C[..., 0, 0, 1, 1] = fac * self.nu
-        self.C[..., 1, 1, 0, 0] = fac * self.nu
+        self.C[..., 0, 0, 1, 1] = fac * nu
+        self.C[..., 1, 1, 0, 0] = fac * nu
         self.C[..., 1, 1, 1, 1] = fac
-        self.C[..., 0, 1, 0, 1] = fac * 0.5 * (1.0 - self.nu)
-        self.C[..., 0, 1, 1, 0] = fac * 0.5 * (1.0 - self.nu)
-        self.C[..., 1, 0, 0, 1] = fac * 0.5 * (1.0 - self.nu)
-        self.C[..., 1, 0, 1, 0] = fac * 0.5 * (1.0 - self.nu)
+        self.C[..., 0, 1, 0, 1] = fac * 0.5 * (1.0 - nu)
+        self.C[..., 0, 1, 1, 0] = fac * 0.5 * (1.0 - nu)
+        self.C[..., 1, 0, 0, 1] = fac * 0.5 * (1.0 - nu)
+        self.C[..., 1, 0, 1, 0] = fac * 0.5 * (1.0 - nu)
 
 
 class IsotropicElasticityPlaneStrain(IsotropicElasticity3D):
@@ -223,9 +227,9 @@ class IsotropicElasticityPlaneStrain(IsotropicElasticity3D):
         super().__init__(E, nu, rho)
 
         # Overwrite the 3D stiffness tensor with a 2D plane strain tensor
-        lbd = self.lbd
-        G = self.G
-        self.C = torch.zeros(*self.E.shape, 2, 2, 2, 2)
+        lbd = self.C[..., 0, 0, 1, 1]
+        G = self.C[..., 0, 1, 0, 1]
+        self.C = torch.zeros(*lbd.shape, 2, 2, 2, 2)
         self.C[..., 0, 0, 0, 0] = 2.0 * G + lbd
         self.C[..., 0, 0, 1, 1] = lbd
         self.C[..., 1, 1, 0, 0] = lbd
@@ -257,14 +261,14 @@ class IsotropicElasticity1D(MechanicsMaterial):
 
     def __init__(self, E: float | Tensor, rho: float | Tensor = 1.0):
         # Convert float inputs to tensors
-        self.E = torch.as_tensor(E)
+        E = torch.as_tensor(E)
         self.rho = torch.as_tensor(rho)
 
         # Check if the material is vectorized
-        self.is_vectorized = self.E.dim() > 0
+        self.is_vectorized = E.dim() > 0
 
         # Stiffness tensor (in 1D, this is a 1x1x1x1 "tensor")
-        self.C = self.E[..., None, None, None, None]
+        self.C = E[..., None, None, None, None]
 
     def step(
         self,
@@ -335,6 +339,9 @@ class OrthotropicElasticity3D(MechanicsMaterial):
         - No internal state variables (``n_state = 0``).
         - Supports batched/vectorized material parameters.
         - Supports rotation of the material coordinate system via `rotate()`.
+        - Only the stiffness `C` is stored, not the constants it is built from. The
+          compliance `S` returns them, also for a rotated or assigned `C`, e.g.
+          $E_1 = 1 / S_{11}$.
 
     Info: Orthotropic stiffness tensor
         The orthotropic stiffness tensor in Voigt notation has the structure
@@ -371,53 +378,50 @@ class OrthotropicElasticity3D(MechanicsMaterial):
         rho: float | Tensor = 1.0,
     ):
         # Convert float inputs to tensors
-        self.E_1 = torch.as_tensor(E_1)
-        self.E_2 = torch.as_tensor(E_2)
-        self.E_3 = torch.as_tensor(E_3)
-        self.nu_12 = torch.as_tensor(nu_12)
-        self.nu_21 = self.E_2 / self.E_1 * self.nu_12
-        self.nu_13 = torch.as_tensor(nu_13)
-        self.nu_31 = self.E_3 / self.E_1 * self.nu_13
-        self.nu_23 = torch.as_tensor(nu_23)
-        self.nu_32 = self.E_3 / self.E_2 * self.nu_23
-        self.G_12 = torch.as_tensor(G_12)
-        self.G_13 = torch.as_tensor(G_13)
-        self.G_23 = torch.as_tensor(G_23)
+        E_1 = torch.as_tensor(E_1)
+        nu_21 = E_2 / E_1 * nu_12
+        nu_31 = E_3 / E_1 * nu_13
+        nu_32 = E_3 / E_2 * nu_23
         self.rho = torch.as_tensor(rho)
 
         # Check if the material is vectorized
-        self.is_vectorized = self.E_1.dim() > 0
+        self.is_vectorized = E_1.dim() > 0
 
         # Full stiffness tensor
-        self.C = torch.zeros(*self.E_1.shape, 3, 3, 3, 3)
+        self.C = torch.zeros(*E_1.shape, 3, 3, 3, 3)
         F = 1 / (
             1
-            - self.nu_12 * self.nu_21
-            - self.nu_13 * self.nu_31
-            - self.nu_23 * self.nu_32
-            - 2 * self.nu_21 * self.nu_32 * self.nu_13
+            - nu_12 * nu_21
+            - nu_13 * nu_31
+            - nu_23 * nu_32
+            - 2 * nu_21 * nu_32 * nu_13
         )
-        self.C[..., 0, 0, 0, 0] = self.E_1 * (1 - self.nu_23 * self.nu_32) * F
-        self.C[..., 1, 1, 1, 1] = self.E_2 * (1 - self.nu_13 * self.nu_31) * F
-        self.C[..., 2, 2, 2, 2] = self.E_3 * (1 - self.nu_12 * self.nu_21) * F
-        self.C[..., 0, 0, 1, 1] = self.E_1 * (self.nu_21 + self.nu_31 * self.nu_23) * F
+        self.C[..., 0, 0, 0, 0] = E_1 * (1 - nu_23 * nu_32) * F
+        self.C[..., 1, 1, 1, 1] = E_2 * (1 - nu_13 * nu_31) * F
+        self.C[..., 2, 2, 2, 2] = E_3 * (1 - nu_12 * nu_21) * F
+        self.C[..., 0, 0, 1, 1] = E_1 * (nu_21 + nu_31 * nu_23) * F
         self.C[..., 1, 1, 0, 0] = self.C[..., 0, 0, 1, 1]
-        self.C[..., 0, 0, 2, 2] = self.E_1 * (self.nu_31 + self.nu_21 * self.nu_32) * F
+        self.C[..., 0, 0, 2, 2] = E_1 * (nu_31 + nu_21 * nu_32) * F
         self.C[..., 2, 2, 0, 0] = self.C[..., 0, 0, 2, 2]
-        self.C[..., 1, 1, 2, 2] = self.E_2 * (self.nu_32 + self.nu_12 * self.nu_31) * F
+        self.C[..., 1, 1, 2, 2] = E_2 * (nu_32 + nu_12 * nu_31) * F
         self.C[..., 2, 2, 1, 1] = self.C[..., 1, 1, 2, 2]
-        self.C[..., 0, 1, 0, 1] = self.G_12
-        self.C[..., 1, 0, 1, 0] = self.G_12
-        self.C[..., 0, 1, 1, 0] = self.G_12
-        self.C[..., 1, 0, 0, 1] = self.G_12
-        self.C[..., 0, 2, 0, 2] = self.G_13
-        self.C[..., 2, 0, 2, 0] = self.G_13
-        self.C[..., 0, 2, 2, 0] = self.G_13
-        self.C[..., 2, 0, 0, 2] = self.G_13
-        self.C[..., 1, 2, 1, 2] = self.G_23
-        self.C[..., 2, 1, 2, 1] = self.G_23
-        self.C[..., 1, 2, 2, 1] = self.G_23
-        self.C[..., 2, 1, 1, 2] = self.G_23
+        self.C[..., 0, 1, 0, 1] = G_12
+        self.C[..., 1, 0, 1, 0] = G_12
+        self.C[..., 0, 1, 1, 0] = G_12
+        self.C[..., 1, 0, 0, 1] = G_12
+        self.C[..., 0, 2, 0, 2] = G_13
+        self.C[..., 2, 0, 2, 0] = G_13
+        self.C[..., 0, 2, 2, 0] = G_13
+        self.C[..., 2, 0, 0, 2] = G_13
+        self.C[..., 1, 2, 1, 2] = G_23
+        self.C[..., 2, 1, 2, 1] = G_23
+        self.C[..., 1, 2, 2, 1] = G_23
+        self.C[..., 2, 1, 1, 2] = G_23
+
+    @property
+    def S(self) -> Tensor:
+        """Compliance in Voigt notation, the inverse of the stiffness `C`."""
+        return torch.linalg.inv(stiffness2voigt(self.C))
 
     def step(
         self,
@@ -489,19 +493,6 @@ class OrthotropicElasticity3D(MechanicsMaterial):
         new.C = torch.einsum(
             "...ijkl,...mi,...nj,...ok,...pl->...mnop", self.C, R, R, R, R
         )
-
-        # Compute rotated engineering constants
-        S = torch.linalg.inv(stiffness2voigt(new.C))
-        new.E_1 = 1 / S[..., 0, 0]
-        new.E_2 = 1 / S[..., 1, 1]
-        new.nu_12 = -S[..., 0, 1] / S[..., 0, 0]
-        new.G_12 = 1 / S[..., -1, -1]
-        if self.dim == 3:
-            new.E_3 = 1 / S[..., 2, 2]
-            new.nu_13 = -S[..., 0, 2] / S[..., 0, 0]
-            new.nu_23 = -S[..., 1, 2] / S[..., 1, 1]
-            new.G_23 = 1 / S[..., 3, 3]
-            new.G_13 = 1 / S[..., 4, 4]
         return new
 
 
@@ -578,9 +569,9 @@ class OrthotropicElasticityPlaneStress(OrthotropicElasticity3D):
         - Small-strain assumption with plane stress condition.
         - No internal state variables (``n_state = 0``).
         - Supports rotation of the material coordinate system via `rotate()`.
-        - $G_{13}$ and $G_{23}$ do not enter the plane stress stiffness. `Shell` and
-          `Laminate` read them as the transverse shear moduli and raise if they are
-          unset.
+        - $G_{13}$ and $G_{23}$ do not enter the plane stress stiffness. They form
+          the transverse shear stiffness `Cs`, which rotates with the material.
+          `Shell` and `Laminate` read it and raise if it is unset.
 
     Info: Plane stress orthotropic stiffness
         The in-plane stiffness components are
@@ -606,23 +597,15 @@ class OrthotropicElasticityPlaneStress(OrthotropicElasticity3D):
         rho: float | Tensor = 1.0,
     ):
         # Convert float inputs to tensors
-        self.E_1 = torch.as_tensor(E_1)
-        self.E_2 = torch.as_tensor(E_2)
-        self.nu_12 = torch.as_tensor(nu_12)
-        self.nu_21 = self.E_2 / self.E_1 * self.nu_12
-        self.G_12 = torch.as_tensor(G_12)
-        if G_13 is not None:
-            self.G_13 = torch.as_tensor(G_13)
-        if G_23 is not None:
-            self.G_23 = torch.as_tensor(G_23)
+        E_1 = torch.as_tensor(E_1)
         self.rho = torch.as_tensor(rho)
 
         # Check if the material is vectorized
-        self.is_vectorized = self.E_1.dim() > 0
+        self.is_vectorized = E_1.dim() > 0
 
         # Stiffness tensor
-        self.C = torch.zeros(*self.E_1.shape, 2, 2, 2, 2)
-        nu2 = self.nu_12 * self.nu_21
+        self.C = torch.zeros(*E_1.shape, 2, 2, 2, 2)
+        nu2 = nu_12 * E_2 / E_1 * nu_12
         self.C[..., 0, 0, 0, 0] = E_1 / (1 - nu2)
         self.C[..., 0, 0, 1, 1] = nu_12 * E_2 / (1 - nu2)
         self.C[..., 1, 1, 0, 0] = nu_12 * E_2 / (1 - nu2)
@@ -631,6 +614,28 @@ class OrthotropicElasticityPlaneStress(OrthotropicElasticity3D):
         self.C[..., 0, 1, 1, 0] = G_12
         self.C[..., 1, 0, 0, 1] = G_12
         self.C[..., 1, 0, 1, 0] = G_12
+
+        # Transverse shear stiffness, which stays unset unless both moduli are given
+        if G_13 is not None and G_23 is not None:
+            self.Cs = torch.zeros(*E_1.shape, 2, 2)
+            self.Cs[..., 0, 0] = G_13
+            self.Cs[..., 1, 1] = G_23
+
+    def rotate(self, R: Tensor) -> OrthotropicElasticityPlaneStress:
+        """Returns a copy with its coordinate system rotated by $\\mathbf{R}$.
+
+        Args:
+            R (Tensor): Rotation matrix.
+                *Shape:* `(..., 2, 2)`.
+
+        Returns:
+            OrthotropicElasticityPlaneStress: A material with rotated in-plane and
+                transverse shear stiffness.
+        """
+        new = cast(OrthotropicElasticityPlaneStress, super().rotate(R))
+        if hasattr(self, "Cs"):
+            new.Cs = R @ self.Cs @ R.transpose(-1, -2)
+        return new
 
 
 class TransverseIsotropicElasticityPlaneStress(OrthotropicElasticityPlaneStress):
@@ -697,10 +702,10 @@ class OrthotropicElasticityPlaneStrain(OrthotropicElasticity3D):
         nu_13 (Tensor | float): Poisson's ratio $\\nu_{13}$.
         nu_23 (Tensor | float): Poisson's ratio $\\nu_{23}$.
         G_12 (Tensor | float): In-plane shear modulus $G_{12}$.
-        G_13 (Tensor | float | None): Transverse shear modulus $G_{13}$. Unset by
-            default.
-        G_23 (Tensor | float | None): Transverse shear modulus $G_{23}$. Unset by
-            default.
+        G_13 (Tensor | float | None): Transverse shear modulus $G_{13}$. It does
+            not enter the plane strain stiffness.
+        G_23 (Tensor | float | None): Transverse shear modulus $G_{23}$. It does
+            not enter the plane strain stiffness.
         rho (Tensor | float): Mass density. Default is `1.0`.
 
     Notes:
@@ -746,11 +751,9 @@ class OrthotropicElasticityPlaneStrain(OrthotropicElasticity3D):
             rho,
         )
         self.C = self.C[..., :2, :2, :2, :2]
-        # A transverse shear modulus stays unset where none is given
-        if G_13 is None:
-            del self.G_13
-        if G_23 is None:
-            del self.G_23
+
+    # The in-plane stiffness cannot return the constants of the 3D material
+    S = property()
 
 
 class TransverseIsotropicElasticityPlaneStrain(OrthotropicElasticityPlaneStrain):
