@@ -104,13 +104,17 @@ class TestTandonWengHomogenization:
     def test_fibers_stiffen_along_their_axis(self):
         result = tandon_weng_homogenization(_matrix(), _fiber(), a=20.0, volfrac=0.3)
         assert result.C.shape == (3, 3, 3, 3)
+        E_1 = 1 / result.S[0, 0]
+        E_2 = 1 / result.S[1, 1]
+        E_3 = 1 / result.S[2, 2]
         # Slender fibers carry the load, so E_1 rises well above the matrix
-        assert result.E_1 > _matrix().E
+        assert E_1 > 3500.0
         # ... while the transverse directions stay far softer and equal
-        assert result.E_2 < result.E_1
-        assert torch.allclose(result.E_2, result.E_3)
+        assert E_2 < E_1
+        assert torch.allclose(E_2, E_3)
 
     def test_a_vanishing_fiber_fraction_returns_the_matrix(self):
         result = tandon_weng_homogenization(_matrix(), _fiber(), a=20.0, volfrac=0.0)
-        assert torch.allclose(result.E_1, _matrix().E, rtol=1e-6)
-        assert torch.allclose(result.nu_12, _matrix().nu, rtol=1e-6)
+        S = result.S
+        assert torch.allclose(1 / S[0, 0], torch.tensor(3500.0), rtol=1e-6)
+        assert torch.allclose(-S[0, 1] / S[0, 0], torch.tensor(0.35), rtol=1e-6)
