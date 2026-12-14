@@ -1,3 +1,4 @@
+import copy
 from itertools import permutations
 from math import acosh
 
@@ -201,7 +202,9 @@ def symm(A4: Tensor) -> Tensor:
     return B4.sum(dim=0) / 24
 
 
-def compute_orientation_average(C: Tensor, A2: Tensor, A4: Tensor) -> Tensor:
+def compute_orientation_average(
+    material: OrthotropicElasticity3D, A2: Tensor, A4: Tensor
+) -> OrthotropicElasticity3D:
     """Orientation averaging according to Advani and Tucker [1]. See also homopy [2].
 
     [1] Suresh G. Advani, Charles L. Tucker (1987)
@@ -215,15 +218,18 @@ def compute_orientation_average(C: Tensor, A2: Tensor, A4: Tensor) -> Tensor:
         https://doi.org/10.5281/zenodo.7967631
 
     Args:
-        C (torch.tensor): Stiffness tensor (shape 3x3x3x3)
+        material (OrthotropicElasticity3D): Material with aligned fibers along
+            direction 1, transversely isotropic about it.
         A2 (torch.tensor): Second order fiber orientation tensors (shape Nx3x3)
         A4 (torch.tensor): Fourth order fiber orientation tensors (shape Nx3x3x3x3)
 
     Returns:
-        torch.tensor: Orientation averaged stiffness tensor (shape Nx3x3x3x3)
+        OrthotropicElasticity3D: Material with the orientation averaged stiffness
+            of each of the N orientation tensors.
     """
     if A2.ndim == 2:
         A2 = A2.unsqueeze(0)
+    C = material.C
 
     # Identity tensor
     Id = torch.eye(3)
@@ -241,7 +247,8 @@ def compute_orientation_average(C: Tensor, A2: Tensor, A4: Tensor) -> Tensor:
     B5 = 0.5 * (C[..., 1, 1, 1, 1] - C[..., 1, 1, 2, 2])
 
     # Einstein summation to fill stiffness matrix
-    C = (
+    new = copy.copy(material.vectorize(len(A2)))
+    new.C = (
         B1 * A4
         + B2
         * (
@@ -260,7 +267,7 @@ def compute_orientation_average(C: Tensor, A2: Tensor, A4: Tensor) -> Tensor:
         * (torch.einsum("ik,jl->ijkl", Id, Id) + torch.einsum("il,jk->ijkl", Id, Id))
     )
 
-    return C
+    return new
 
 
 def tandon_weng_homogenization(

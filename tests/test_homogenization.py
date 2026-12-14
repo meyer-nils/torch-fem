@@ -7,7 +7,7 @@ from torchfem.homogenization import (
     symm,
     tandon_weng_homogenization,
 )
-from torchfem.materials import IsotropicElasticity3D
+from torchfem.materials import IsotropicElasticity3D, OrthotropicElasticity3D
 
 ISOTROPIC = torch.eye(3) / 3.0
 ALIGNED = torch.diag(torch.tensor([1.0, 0.0, 0.0]))
@@ -67,19 +67,37 @@ class TestIBOFClosure:
         assert IBOF_closure(A2_nd).shape == (2, 3, 3, 3, 3, 3)
 
 
+def _isotropic():
+    E = 1000.0
+    nu = 0.3
+    G = E / (2 * (1 + nu))
+    return OrthotropicElasticity3D(E, E, E, nu, nu, nu, G, G, G)
+
+
 class TestComputeOrientationAverage:
     def test_an_isotropic_stiffness_is_unchanged_by_any_orientation(self):
         """Averaging rotations of an isotropic tensor gives it back."""
-        C = IsotropicElasticity3D(1000.0, 0.3).C
+        mat = _isotropic()
         A2 = ISOTROPIC.unsqueeze(0)
-        C_avg = compute_orientation_average(C, A2, IBOF_closure(A2))
-        assert torch.allclose(C_avg[0], C, atol=1e-10)
+        averaged = compute_orientation_average(mat, A2, IBOF_closure(A2))
+        assert torch.allclose(averaged.C[0], mat.C, atol=1e-10)
 
     def test_batched(self):
-        C = IsotropicElasticity3D(1000.0, 0.3).C
+        mat = _isotropic()
         A2 = ISOTROPIC.expand(3, 3, 3)
-        C_avg = compute_orientation_average(C, A2, IBOF_closure(A2))
-        assert C_avg.shape == (3, 3, 3, 3, 3)
+        averaged = compute_orientation_average(mat, A2, IBOF_closure(A2))
+        assert averaged.C.shape == (3, 3, 3, 3, 3)
+        assert averaged.rho.shape == (3,)
+        assert mat.C.shape == (3, 3, 3, 3)
+
+    def test_a_vectorized_material_is_not_modified(self):
+        mat = tandon_weng_homogenization(_matrix(), _fiber(), a=20.0, volfrac=0.3)
+        mat = mat.vectorize(1)
+        C = mat.C.clone()
+        A2 = ISOTROPIC.unsqueeze(0)
+        averaged = compute_orientation_average(mat, A2, IBOF_closure(A2))
+        assert not torch.allclose(averaged.C, C)
+        assert torch.equal(mat.C, C)
 
 
 class TestTandonWengHomogenization:
