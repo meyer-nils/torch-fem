@@ -664,8 +664,16 @@ class TestTransverseIsotropicElasticityPlaneStress:
 
     def test_carries_the_transverse_shear_moduli_a_shell_needs(self):
         mat = TransverseIsotropicElasticityPlaneStress(**TI)
-        assert torch.allclose(mat.G_13, torch.tensor(TI["G_L"]))
-        assert torch.allclose(mat.G_23, torch.tensor(G_T))
+        assert torch.allclose(mat.Cs, torch.diag(torch.tensor([TI["G_L"], G_T])))
+
+    def test_transverse_shear_stiffness_rotates(self):
+        """A quarter turn swaps the moduli, and any other angle couples them."""
+        mat = TransverseIsotropicElasticityPlaneStress(**TI)
+        swapped = mat.rotate(planar_rotation(torch.pi / 2)).Cs
+        assert torch.allclose(swapped, torch.diag(torch.tensor([G_T, TI["G_L"]])))
+        R = planar_rotation(0.3)
+        assert torch.allclose(mat.rotate(R).Cs, R @ mat.Cs @ R.T)
+        assert mat.rotate(R).Cs[0, 1].abs() > 0
 
 
 class TestTransverseIsotropicElasticityPlaneStrain:

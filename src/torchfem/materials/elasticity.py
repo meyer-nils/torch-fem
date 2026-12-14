@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import copy
+from typing import cast
 
 import torch
 from torch import Tensor
@@ -568,9 +569,9 @@ class OrthotropicElasticityPlaneStress(OrthotropicElasticity3D):
         - Small-strain assumption with plane stress condition.
         - No internal state variables (``n_state = 0``).
         - Supports rotation of the material coordinate system via `rotate()`.
-        - $G_{13}$ and $G_{23}$ do not enter the plane stress stiffness. `Shell` and
-          `Laminate` read them as the transverse shear moduli and raise if they are
-          unset.
+        - $G_{13}$ and $G_{23}$ do not enter the plane stress stiffness. They form
+          the transverse shear stiffness `Cs`, which rotates with the material.
+          `Shell` and `Laminate` read it and raise if it is unset.
 
     Info: Plane stress orthotropic stiffness
         The in-plane stiffness components are
@@ -597,10 +598,6 @@ class OrthotropicElasticityPlaneStress(OrthotropicElasticity3D):
     ):
         # Convert float inputs to tensors
         E_1 = torch.as_tensor(E_1)
-        if G_13 is not None:
-            self.G_13 = torch.as_tensor(G_13)
-        if G_23 is not None:
-            self.G_23 = torch.as_tensor(G_23)
         self.rho = torch.as_tensor(rho)
 
         # Check if the material is vectorized
@@ -617,6 +614,28 @@ class OrthotropicElasticityPlaneStress(OrthotropicElasticity3D):
         self.C[..., 0, 1, 1, 0] = G_12
         self.C[..., 1, 0, 0, 1] = G_12
         self.C[..., 1, 0, 1, 0] = G_12
+
+        # Transverse shear stiffness, which stays unset unless both moduli are given
+        if G_13 is not None and G_23 is not None:
+            self.Cs = torch.zeros(*E_1.shape, 2, 2)
+            self.Cs[..., 0, 0] = G_13
+            self.Cs[..., 1, 1] = G_23
+
+    def rotate(self, R: Tensor) -> OrthotropicElasticityPlaneStress:
+        """Returns a copy with its coordinate system rotated by $\\mathbf{R}$.
+
+        Args:
+            R (Tensor): Rotation matrix.
+                *Shape:* `(..., 2, 2)`.
+
+        Returns:
+            OrthotropicElasticityPlaneStress: A material with rotated in-plane and
+                transverse shear stiffness.
+        """
+        new = cast(OrthotropicElasticityPlaneStress, super().rotate(R))
+        if hasattr(self, "Cs"):
+            new.Cs = R @ self.Cs @ R.transpose(-1, -2)
+        return new
 
 
 class TransverseIsotropicElasticityPlaneStress(OrthotropicElasticityPlaneStress):
@@ -683,10 +702,10 @@ class OrthotropicElasticityPlaneStrain(OrthotropicElasticity3D):
         nu_13 (Tensor | float): Poisson's ratio $\\nu_{13}$.
         nu_23 (Tensor | float): Poisson's ratio $\\nu_{23}$.
         G_12 (Tensor | float): In-plane shear modulus $G_{12}$.
-        G_13 (Tensor | float | None): Transverse shear modulus $G_{13}$. Unset by
-            default.
-        G_23 (Tensor | float | None): Transverse shear modulus $G_{23}$. Unset by
-            default.
+        G_13 (Tensor | float | None): Transverse shear modulus $G_{13}$. It does
+            not enter the plane strain stiffness.
+        G_23 (Tensor | float | None): Transverse shear modulus $G_{23}$. It does
+            not enter the plane strain stiffness.
         rho (Tensor | float): Mass density. Default is `1.0`.
 
     Notes:
@@ -732,11 +751,6 @@ class OrthotropicElasticityPlaneStrain(OrthotropicElasticity3D):
             rho,
         )
         self.C = self.C[..., :2, :2, :2, :2]
-        # A transverse shear modulus stays unset where none is given
-        if G_13 is not None:
-            self.G_13 = torch.as_tensor(G_13)
-        if G_23 is not None:
-            self.G_23 = torch.as_tensor(G_23)
 
     # The in-plane stiffness cannot return the constants of the 3D material
     S = property()
