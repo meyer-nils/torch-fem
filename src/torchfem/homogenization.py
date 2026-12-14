@@ -298,12 +298,12 @@ def tandon_weng_homogenization(
     """
 
     # Extract scalar properties from matrix and fiber material
-    lambda0 = matrix.lbd
-    G0 = matrix.G
-    E0 = matrix.E
-    nu0 = matrix.nu
-    lambda1 = fiber.lbd
-    G1 = fiber.G
+    lambda0 = matrix.C[..., 0, 0, 1, 1]
+    G0 = matrix.C[..., 0, 1, 0, 1]
+    E0 = G0 * (3 * lambda0 + 2 * G0) / (lambda0 + G0)
+    nu0 = lambda0 / (2 * (lambda0 + G0))
+    lambda1 = fiber.C[..., 0, 0, 1, 1]
+    G1 = fiber.C[..., 0, 1, 0, 1]
 
     # Utility variables
     b = a**2 - 1

@@ -701,6 +701,29 @@ def _plane_strain():
     )
 
 
+@pytest.mark.parametrize(
+    "make",
+    [
+        lambda E: IsotropicPlasticity3D(E, 0.3, sigma_f, sigma_f_prime),
+        lambda E: IsotropicPlasticityPlaneStress(E, 0.3, sigma_f, sigma_f_prime),
+        lambda E: IsotropicPlasticityPlaneStrain(E, 0.3, sigma_f, sigma_f_prime),
+        lambda E: IsotropicPlasticity1D(E, sigma_f, sigma_f_prime),
+    ],
+)
+def test_plasticity_follows_an_assigned_stiffness(make):
+    """Halving `C` gives the response of a material built with half the modulus."""
+    scaled = make(1000.0).vectorize(N_ELEM)
+    scaled.C = 0.5 * scaled.C
+    ref = make(500.0).vectorize(N_ELEM)
+    H_inc, F, stress, state, de0, cl = _make_step_args(ref.dim, N_ELEM, ref.n_state)
+    H_inc *= 1e3
+    out = scaled.step(H_inc, F, stress, state, de0, cl, 0)
+    expected = ref.step(H_inc, F, stress, state, de0, cl, 0)
+    assert expected[1][..., 0].min() > 0
+    for a, b in zip(out, expected):
+        assert torch.allclose(a, b)
+
+
 class TestOrthotropicElasticityPlaneStress:
     def test_identity_rotation_recovers_input_constants(self):
         """The engineering constants are re-extracted from the compliance, so

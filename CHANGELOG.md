@@ -6,6 +6,9 @@
 - `Solid.plot(..., show_undeformed=True)` and `Shell.plot(..., show_undeformed=True)` draw the undeformed mesh as a transparent surface instead of a wireframe of all element edges, which was slow on large quadratic meshes.
 - `compute_orientation_average(...)` takes the material with aligned fibers and returns a material with the averaged stiffness, where it took and returned stiffness tensors.
 
+### Fixed
+- The plasticity and damage materials read their moduli from the stiffness `C`, so they follow an assigned `C`, e.g. one scaled by a density. `IsotropicPlasticityPlaneStress` kept a copy of the stiffness it was built with.
+
 ## Version 0.15.1 - December 7 2026
 
 ### Changed

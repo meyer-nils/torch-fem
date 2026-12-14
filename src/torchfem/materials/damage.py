@@ -179,7 +179,10 @@ class IsotropicDamage3D(IsotropicElasticity3D):
             dev = eps_3d - trace[..., None, None] / 3.0 * torch.eye(3)
             # Scaled so that the equivalent strain is the axial strain of a
             # uniaxial tension, which keeps eps_0 the uniaxial initiation strain
-            scale = (1.0 + self.nu) / 1.5**0.5
+            lbd = self.C[..., 0, 0, 1, 1]
+            G = self.C[..., 0, 1, 0, 1]
+            nu = lbd / (2.0 * (lbd + G))
+            scale = (1.0 + nu) / 1.5**0.5
             tiny = torch.finfo(eps_new.dtype).tiny
             mag = torch.linalg.matrix_norm(dev).clamp(min=tiny)
             eps_eq = mag / scale
@@ -336,7 +339,8 @@ class IsotropicDamagePlaneStress(IsotropicDamage3D, IsotropicElasticityPlaneStre
         state_new = state.clone()
 
         # Out-of-plane strain from the plane stress condition
-        ratio = self.nu / (1.0 - self.nu)
+        nu = self.C[..., 0, 0, 1, 1] / self.C[..., 0, 0, 0, 0]
+        ratio = nu / (1.0 - nu)
         eps_33 = -ratio * (eps[..., 0, 0] + eps[..., 1, 1])
 
         # Equivalent strain from the full strain tensor, and its gradient in it
@@ -352,7 +356,7 @@ class IsotropicDamagePlaneStress(IsotropicDamage3D, IsotropicElasticityPlaneStre
         elif self.eq_strain == "mises":
             trace = eps_3d.diagonal(dim1=-2, dim2=-1).sum(dim=-1)
             dev = eps_3d - trace[..., None, None] / 3.0 * torch.eye(3)
-            scale = (1.0 + self.nu) / 1.5**0.5
+            scale = (1.0 + nu) / 1.5**0.5
             tiny = torch.finfo(eps.dtype).tiny
             mag = torch.linalg.matrix_norm(dev).clamp(min=tiny)
             eps_eq = mag / scale

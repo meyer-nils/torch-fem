@@ -194,7 +194,7 @@ class IsotropicPlasticity3D(IsotropicElasticity3D):
         # Local Newton solver to find plastic strain increment
         dGamma = torch.zeros_like(f[fm])
         q_fm = q[fm]
-        G = self.G[fm]
+        G = self.C[..., 0, 1, 0, 1][fm]
         for _ in range(self.max_iter):
             res = dev_norm[fm] - 2.0 * G * dGamma - sqrt(2.0 / 3.0) * self.sigma_f(q_fm)
             ddGamma = res / (2.0 * G + 2.0 / 3.0 * self.sigma_f_prime(q_fm))
@@ -296,8 +296,6 @@ class IsotropicPlasticityPlaneStress(IsotropicElasticityPlaneStress):
         rho: float | Tensor = 1.0,
     ):
         super().__init__(E, nu, rho)
-        self._C = stiffness2voigt(self.C)
-        self._S = torch.linalg.inv(self._C)
         self.sigma_f = sigma_f
         self.sigma_f_prime = sigma_f_prime
         self.tolerance = tolerance
@@ -384,6 +382,9 @@ class IsotropicPlasticityPlaneStress(IsotropicElasticityPlaneStress):
         # Projection operator
         P = 1 / 3 * torch.tensor([[2, -1, 0], [-1, 2, 0], [0, 0, 6]])
 
+        # Stiffness in Voigt notation
+        C = stiffness2voigt(self.C)
+
         # Compute small strain tensor in Voigt notation
         depsilon = strain2voigt(0.5 * (H_inc.transpose(-1, -2) + H_inc) - de0)
         # Convert stress to Voigt notation
@@ -393,10 +394,10 @@ class IsotropicPlasticityPlaneStress(IsotropicElasticityPlaneStress):
         stress_new = stress_voigt.clone()
         state_new = state.clone()
         q = state[..., 0]
-        ddsdde = self._C.clone()
+        ddsdde = C.clone()
 
         # Compute trial stress
-        s_trial = stress_voigt + torch.einsum("...kl,...l->...k", self._C, depsilon)
+        s_trial = stress_voigt + torch.einsum("...kl,...l->...k", C, depsilon)
 
         # Flow potential
         a1 = (s_trial[..., 0] + s_trial[..., 1]) ** 2
@@ -410,9 +411,9 @@ class IsotropicPlasticityPlaneStress(IsotropicElasticityPlaneStress):
 
         # Local Newton solver to find plastic strain increment
         dGamma = torch.zeros_like(psi[fm])
-        E = self.E[fm]
-        G = self.G[fm]
-        nu = self.nu[fm]
+        nu = (self.C[..., 0, 0, 1, 1] / self.C[..., 0, 0, 0, 0])[fm]
+        E = self.C[..., 0, 0, 0, 0][fm] * (1.0 - nu**2)
+        G = self.C[..., 0, 1, 0, 1][fm]
         for _ in range(self.max_iter):
             # Compute xi and the equivalent plastic strain
             xi = (
@@ -442,12 +443,13 @@ class IsotropicPlasticityPlaneStress(IsotropicElasticityPlaneStress):
         if (torch.abs(res) > self.tolerance).any():
             warnings.warn("Local Newton iteration did not converge.", stacklevel=2)
 
-        # Compute inverse operator
-        inv = torch.linalg.inv(self._S[fm] + dGamma[:, None, None] * P)
+        # Compute inverse operator from the compliance of the flowing elements
+        S = torch.linalg.inv(C[fm])
+        inv = torch.linalg.inv(S + dGamma[:, None, None] * P)
 
         # Update stress
         stress_new[~fm] = s_trial[~fm]
-        stress_new[fm] = (inv @ self._S[fm] @ s_trial[fm][:, :, None]).squeeze(-1)
+        stress_new[fm] = (inv @ S @ s_trial[fm][:, :, None]).squeeze(-1)
 
         # Update state
         state_new[fm, 0] = qq
@@ -565,7 +567,11 @@ class IsotropicPlasticityPlaneStrain(IsotropicPlasticity3D):
         stress_3D = torch.zeros_like(H_inc_3D)
         stress_3D[..., :2, :2] = stress
         trace = stress[..., 0, 0] + stress[..., 1, 1]
-        stress_3D[..., 2, 2] = self.nu * trace - self.E * state[..., 1]
+        lbd = self.C[..., 0, 0, 1, 1]
+        G = self.C[..., 0, 1, 0, 1]
+        E = G * (3.0 * lbd + 2.0 * G) / (lbd + G)
+        nu = lbd / (2.0 * (lbd + G))
+        stress_3D[..., 2, 2] = nu * trace - E * state[..., 1]
 
         stress_new, state_new, ddsdde = super().step(
             H_inc_3D, F, stress_3D, state, de0_3D, cl, iter
@@ -573,7 +579,7 @@ class IsotropicPlasticityPlaneStrain(IsotropicPlasticity3D):
 
         # Recover the out-of-plane plastic strain from the returned stress
         trace = stress_new[..., 0, 0] + stress_new[..., 1, 1]
-        state_new[..., 1] = (self.nu * trace - stress_new[..., 2, 2]) / self.E
+        state_new[..., 1] = (nu * trace - stress_new[..., 2, 2]) / E
         return stress_new[..., :2, :2], state_new, ddsdde[..., :2, :2, :2, :2]
 
 
@@ -702,7 +708,7 @@ class IsotropicPlasticity1D(IsotropicElasticity1D):
         # Local Newton solver to find plastic strain increment
         dGamma = torch.zeros_like(f[fm])
         q_fm = q[fm]
-        E = self.E[fm]
+        E = self.C[..., 0, 0, 0, 0][fm]
         for _ in range(self.max_iter):
             res = s_norm[fm] - E * dGamma - self.sigma_f(q_fm)
             ddGamma = res / (E + self.sigma_f_prime(q_fm))
