@@ -843,6 +843,16 @@ def test_rotate_leaves_the_material_unchanged(build):
 
 
 @pytest.mark.parametrize("build", ANISOTROPIC)
+def test_rotation_by_batched_matrices_is_vectorized(build):
+    mat = build()
+    R = _rotation_for(mat)
+    rotated = mat.rotate(R.expand(N_ELEM, -1, -1))
+    assert rotated.is_vectorized
+    assert rotated.vectorize(N_ELEM) is rotated
+    assert not mat.rotate(R).is_vectorized
+
+
+@pytest.mark.parametrize("build", ANISOTROPIC)
 def test_rotation_does_not_accumulate(build):
     mat = build().vectorize(N_ELEM)
     R = _rotation_for(mat)

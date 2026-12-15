@@ -222,6 +222,8 @@ class OrthotropicConductivity3D(IsotropicConductivity3D):
         # compute rotated conductivity tensor
         new = copy.copy(self)
         new.KAPPA = torch.einsum("...ik, ...jl, ...kl -> ...ij", R, R, self.KAPPA)
+        # A rotation with batched angles produces a batched conductivity
+        new.is_vectorized = new.KAPPA.dim() > 2
         return new
 
 
@@ -280,4 +282,6 @@ class OrthotropicConductivity2D(IsotropicConductivity2D):
         # compute rotated conductivity tensor
         new = copy.copy(self)
         new.KAPPA = torch.einsum("...ik, ...jl, ...kl -> ...ij", R, R, self.KAPPA)
+        # A rotation with batched angles produces a batched conductivity
+        new.is_vectorized = new.KAPPA.dim() > 2
         return new
