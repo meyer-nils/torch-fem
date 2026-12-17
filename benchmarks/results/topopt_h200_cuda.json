@@ -10,9 +10,9 @@
     {
       "N": 20,
       "dofs": 54243,
-      "setup_s": 0.0043,
-      "fwd_s": 6.043,
-      "bwd_s": 0.1343,
+      "setup_s": 0.004,
+      "fwd_s": 0.1633,
+      "bwd_s": 0.1024,
       "peak_ram_mb": null,
       "peak_vram_mb": 886.0,
       "solver": "cg | iterative | amg | amgx | cuda"
