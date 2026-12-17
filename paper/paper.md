@@ -56,7 +56,7 @@ Commercial finite element tools offer such adjoint-based optimization, but only 
 Outside these limits, researchers must either derive the adjoint by hand, a laborious and error-prone task, or turn to open-source frameworks that automate it (see the next section).
 Even then, coupling the solver to a machine learning framework takes extra work: data crosses framework and device boundaries, and the adjoint must be wrapped as a custom backward pass.
 
-*torch-fem* is designed for researchers in design optimization who explore new objectives and constraints, in material modeling who identify constitutive parameters from experiments, and in scientific machine learning who need a physics-based differentiable simulator in the training loop.
+*torch-fem* is designed for researchers in design optimization to explore new objectives and constraints, in material modeling to identify constitutive parameters from experiments, and in scientific machine learning to place a physics-based differentiable simulator in the training loop.
 It also serves teaching, where students explore optimization without deriving sensitivities first.
 For all of them, the simulation is an ordinary PyTorch operation, so any gradient-based method applies without extra derivation work, on the same hardware that trains neural networks.
 
@@ -88,7 +88,7 @@ In each increment, the material models are evaluated at all integration points, 
 
 ![Forward and backward pass of the Newton solve in load increment $n$. Blue marks what the autograd graph records: the outline encloses the whole solve as a single node, and everything in grey runs outside the graph.\label{fig:newton}](newton_adjoint.png){ width="13.22cm" }
 
-Each model combines a geometry (solid, planar, axisymmetric, shell, or truss) with a physics (mechanics or heat transfer).
+Each model combines a geometry (solid, planar, axisymmetric, shell, or truss) with a type of physics (mechanics or heat transfer).
 The geometry defines the kinematics and the degrees of freedom per node, so shells and trusses carry their own unknowns, while the physics defines residual, tangent, and solver once for all geometries.
 Element shape-function derivatives follow from automatic differentiation, so a new element needs its shape functions and quadrature rule but no hand-written derivatives.
 
