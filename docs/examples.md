@@ -271,9 +271,9 @@ All examples are Jupyter notebooks from the [examples directory](https://github.
 
     <span class="tag physics">mechanics</span> <span class="tag analysis">newton</span> <span class="tag material">hyperelastic</span> <span class="tag validated">Abaqus</span>
 
--   **Material rotation**
+-   **Warpage of an injection molded part**
 
-    [![Material rotation](images/examples/basic/solid/material_rotation.png)](examples/basic/solid/material_rotation.html)
+    [![Warpage of an injection molded part](images/examples/basic/solid/warpage.png)](examples/basic/solid/warpage.html)
 
     <span class="tag physics">mechanics</span> <span class="tag analysis">newton</span> <span class="tag material">orthotropic</span>
 
@@ -368,6 +368,12 @@ All examples are Jupyter notebooks from the [examples directory](https://github.
     [![Thermal topology optimization ](images/examples/optimization/planar/topology_thermal_static.png)](examples/optimization/planar/topology_thermal_static.html)
 
     <span class="tag physics">thermal</span> <span class="tag analysis">newton</span>
+
+-   **Thermal and mechanical multi-material topology optimization**
+
+    [![Thermal and mechanical multi-material topology optimization](images/examples/optimization/planar/topology_thermal_mechanical.png)](examples/optimization/planar/topology_thermal_mechanical.html)
+
+    <span class="tag physics">thermal</span> <span class="tag physics">mechanics</span> <span class="tag analysis">newton</span> <span class="tag material">elastic</span>
 
 -   **Neural property fields**
 

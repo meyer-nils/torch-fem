@@ -21,7 +21,11 @@ from typing import cast
 import torch
 from torch import Tensor
 
-from .materials import MechanicsMaterial
+from .materials import (
+    IsotropicElasticityPlaneStress,
+    MechanicsMaterial,
+    OrthotropicElasticityPlaneStress,
+)
 from .rotations import planar_rotation
 
 
@@ -133,10 +137,11 @@ class Laminate:
         one value per element.
         """
         for material in self.materials:
-            if not hasattr(material, "G") and not hasattr(material, "G_13"):
+            isotropic = isinstance(material, IsotropicElasticityPlaneStress)
+            if not isotropic and not hasattr(material, "Cs"):
                 raise ValueError(
                     "A laminate layer must define transverse shear moduli "
-                    "('G_13'/'G_23') or a shear modulus 'G'."
+                    "('G_13' and 'G_23') or an isotropic shear modulus."
                 )
         new = copy.copy(self)
         new.n_elem = n_elem
@@ -183,14 +188,15 @@ class Laminate:
 
     @property
     def As(self) -> Tensor:
-        """Transverse shear stiffness `sum_k R_k diag(G13, G23)_k R_k^T t_k`, with
-        shape [n_elem, 2, 2]."""
+        """Transverse shear stiffness `sum_k R_k Cs_k R_k^T t_k`, with shape
+        [n_elem, 2, 2]."""
         As = torch.zeros(self.n_elem, 2, 2)
         for m, angle, t in zip(self.materials, self.angles, self.thicknesses):
-            # Read dynamically, as only some materials carry the moduli
-            names = ("G_13", "G_23") if hasattr(m, "G_13") else ("G", "G")
-            moduli = [torch.as_tensor(getattr(m, name)) for name in names]
-            G = torch.diag_embed(torch.stack(moduli, dim=-1))
+            # An isotropic layer shears with its in-plane shear modulus
+            if isinstance(m, IsotropicElasticityPlaneStress):
+                G = m.C[..., 0, 1, 0, 1, None, None] * torch.eye(2)
+            else:
+                G = cast(OrthotropicElasticityPlaneStress, m).Cs
             R = planar_rotation(angle)
             As = (
                 As

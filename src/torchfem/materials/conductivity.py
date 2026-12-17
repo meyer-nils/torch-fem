@@ -36,17 +36,17 @@ class IsotropicConductivity3D(HeatMaterial):
 
     def __init__(self, kappa: Tensor | float, rho: Tensor | float = 1.0):
         # Convert float inputs to tensors
-        self.kappa = torch.as_tensor(kappa)
+        kappa = torch.as_tensor(kappa)
         self.rho = torch.as_tensor(rho)
 
         # Check if the material is vectorized
-        self.is_vectorized = self.kappa.dim() > 0
+        self.is_vectorized = kappa.dim() > 0
 
         # Identity tensor
         I2 = torch.eye(3)
 
         # Conductivity tensor
-        self.KAPPA = self.kappa[..., None, None] * I2
+        self.KAPPA = kappa[..., None, None] * I2
 
     def step(
         self,
@@ -196,9 +196,9 @@ class OrthotropicConductivity3D(IsotropicConductivity3D):
         kappa_3: Tensor | float,
         rho: Tensor | float = 1.0,
     ):
-        self.kappa_1 = torch.as_tensor(kappa_1)
-        self.kappa_2 = torch.as_tensor(kappa_2)
-        self.kappa_3 = torch.as_tensor(kappa_3)
+        kappa_1 = torch.as_tensor(kappa_1)
+        kappa_2 = torch.as_tensor(kappa_2)
+        kappa_3 = torch.as_tensor(kappa_3)
         self.rho = torch.as_tensor(rho)
 
         e1, e2, e3 = torch.eye(3)
@@ -207,12 +207,12 @@ class OrthotropicConductivity3D(IsotropicConductivity3D):
         P3 = torch.outer(e3, e3)
 
         self.KAPPA = (
-            self.kappa_1[..., None, None] * P1
-            + self.kappa_2[..., None, None] * P2
-            + self.kappa_3[..., None, None] * P3
+            kappa_1[..., None, None] * P1
+            + kappa_2[..., None, None] * P2
+            + kappa_3[..., None, None] * P3
         )
 
-        self.is_vectorized = self.kappa_1.dim() > 0
+        self.is_vectorized = kappa_1.dim() > 0
 
     def rotate(self, R: Tensor) -> OrthotropicConductivity3D:
         """Returns a copy with its conductivity tensor rotated by `R`."""
@@ -222,6 +222,8 @@ class OrthotropicConductivity3D(IsotropicConductivity3D):
         # compute rotated conductivity tensor
         new = copy.copy(self)
         new.KAPPA = torch.einsum("...ik, ...jl, ...kl -> ...ij", R, R, self.KAPPA)
+        # A rotation with batched angles produces a batched conductivity
+        new.is_vectorized = new.KAPPA.dim() > 2
         return new
 
 
@@ -260,19 +262,17 @@ class OrthotropicConductivity2D(IsotropicConductivity2D):
         kappa_2: Tensor | float,
         rho: Tensor | float = 1.0,
     ):
-        self.kappa_1 = torch.as_tensor(kappa_1)
-        self.kappa_2 = torch.as_tensor(kappa_2)
+        kappa_1 = torch.as_tensor(kappa_1)
+        kappa_2 = torch.as_tensor(kappa_2)
         self.rho = torch.as_tensor(rho)
 
         e1, e2 = torch.eye(2)
         P1 = torch.outer(e1, e1)
         P2 = torch.outer(e2, e2)
 
-        self.KAPPA = (
-            self.kappa_1[..., None, None] * P1 + self.kappa_2[..., None, None] * P2
-        )
+        self.KAPPA = kappa_1[..., None, None] * P1 + kappa_2[..., None, None] * P2
 
-        self.is_vectorized = self.kappa_1.dim() > 0
+        self.is_vectorized = kappa_1.dim() > 0
 
     def rotate(self, R: Tensor) -> OrthotropicConductivity2D:
         """Returns a copy with its conductivity tensor rotated by `R`."""
@@ -282,4 +282,6 @@ class OrthotropicConductivity2D(IsotropicConductivity2D):
         # compute rotated conductivity tensor
         new = copy.copy(self)
         new.KAPPA = torch.einsum("...ik, ...jl, ...kl -> ...ij", R, R, self.KAPPA)
+        # A rotation with batched angles produces a batched conductivity
+        new.is_vectorized = new.KAPPA.dim() > 2
         return new
