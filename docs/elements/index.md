@@ -18,3 +18,4 @@ All concrete elements derive from the abstract `Element` base class and provide
 - derivatives in reference coordinates via `B()`
 - reference nodal coordinates via `iso_coords`
 - integration points and weights via `ipoints` and `iweights`
+- integration points and weights of the mass matrix via `mass_ipoints` and `mass_iweights`

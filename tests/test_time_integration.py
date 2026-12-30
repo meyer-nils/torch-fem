@@ -3,8 +3,12 @@ import math
 import pytest
 import torch
 
-from torchfem import PlanarHeat, SolidHeat
-from torchfem.materials import IsotropicConductivity2D, IsotropicConductivity3D
+from torchfem import PlanarHeat, SolidHeat, TrussHeat
+from torchfem.materials import (
+    IsotropicConductivity1D,
+    IsotropicConductivity2D,
+    IsotropicConductivity3D,
+)
 from torchfem.mesh import cube_hexa, rect_quad
 from torchfem.sparse import ConvergenceError
 
@@ -156,6 +160,24 @@ def test_time_integration_matches_the_analytical_slab_solution():
         ]
     )
     assert (temperature[-1].ravel()[row] - exact).abs().max() < 0.005 * hot
+
+
+def test_alternating_temperature_decays():
+    """The shortest wave of an insulated bar is an eigenvector of M and K."""
+    n, dt = 10, 0.01
+    nodes = torch.stack([torch.linspace(0.0, 1.0, n + 1), torch.zeros(n + 1)], dim=1)
+    elements = torch.stack([torch.arange(n), torch.arange(1, n + 1)], dim=1)
+    bar = TrussHeat(nodes, elements, IsotropicConductivity1D(kappa=1.0, rho=1.0))
+    initial = 100.0 * (-1.0) ** torch.arange(n + 1)
+    bar.temperatures[:, 0] = initial
+
+    temperature, *_ = bar.time_integration(torch.tensor([dt, 10 * dt]), delta_t=dt)
+
+    # Decay rate 12 kappa / (rho h^2), stepped with the trapezoidal rule
+    rate = 12.0 * n**2
+    factor = (1 - rate * dt / 2) / (1 + rate * dt / 2)
+    assert torch.allclose(temperature[0, :, 0], factor * initial)
+    assert torch.allclose(temperature[1, :, 0], factor**10 * initial)
 
 
 def test_gradients_need_no_declaration():

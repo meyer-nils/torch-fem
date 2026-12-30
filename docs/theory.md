@@ -182,7 +182,7 @@ $$
 \left(\mathbf{m}_j\right)_{aIbJ} = \sum_k w^k \, \textrm{det}\left(\mathbf{J}_j(\pmb{\xi}^k)\right) \rho \, N_I N_J \, \delta_{ab}
 $$
 
-with the density $\rho$.
+with the density $\rho$. Its integrand is of higher order than that of the stiffness, so it has its own quadrature rule, `mass_ipoints` and `mass_iweights`.
 
 !!! info
 

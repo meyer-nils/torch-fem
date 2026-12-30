@@ -679,8 +679,8 @@ class Shell(ShellGeometry, Mechanics):
         m = torch.zeros((self.n_elem, n, n))
         rho_trans, rho_rot = self.section.rho_h, self.section.rho_zz
         D = torch.diag_embed(torch.stack([rho_trans] * 3 + [rho_rot] * 3, dim=-1))
-        N, _, detJ = self.eval_shape_functions(self.etype.ipoints)
-        for i, w in enumerate(self.etype.iweights):
+        N, _, detJ = self.eval_shape_functions(self.etype.mass_ipoints)
+        for i, w in enumerate(self.etype.mass_iweights):
             m_loc = w * torch.einsum(
                 "ENM,Eij->ENiMj", torch.einsum("N,M,E->ENM", N[i], N[i], detJ[i]), D
             )
