@@ -1,9 +1,11 @@
+import numpy as np
 import pytest
 import torch
 
 from torchfem import (
     Assembly,
     Axisymmetric,
+    AxisymmetricHeat,
     Planar,
     PlanarHeat,
     Shell,
@@ -13,7 +15,15 @@ from torchfem import (
     Truss,
     TrussHeat,
 )
-from torchfem.elements import linear_to_quadratic
+from torchfem.elements import (
+    ELEMENT_REGISTRY,
+    Quad1,
+    Quad2,
+    Tetra1,
+    Tria1,
+    Tria2,
+    linear_to_quadratic,
+)
 from torchfem.materials import (
     Hyperelastic3D,
     HyperelasticPlaneStress,
@@ -186,6 +196,63 @@ class TestShapeFunctions:
         model = Planar(nodes, elements.flip(-1), mat)
         with pytest.raises(ValueError, match="Negative Jacobian"):
             model.eval_shape_functions(model.etype.ipoints)
+
+
+def _gauss(etype):
+    """Gauss rule of 6 points per direction, collapsed onto a simplex."""
+    dim = etype.iso_dim
+    x, w = (torch.tensor(a) for a in np.polynomial.legendre.leggauss(6))
+    xi = torch.cartesian_prod(*dim * [x]).reshape(-1, dim)
+    w = torch.cartesian_prod(*dim * [w]).reshape(-1, dim).prod(dim=1)
+    if issubclass(etype, (Tria1, Tetra1)):
+        xi, w = (1 + xi) / 2, w / 2**dim
+        rest = torch.ones_like(w)
+        for i in range(dim):
+            s = xi[:, i].clone()
+            xi[:, i], w, rest = s * rest, w * rest, rest * (1 - s)
+    return xi, w
+
+
+class TestMassMatrix:
+    @pytest.mark.parametrize("etype", ELEMENT_REGISTRY, ids=lambda e: e.__name__)
+    def test_element_matrix_is_exact_and_of_full_rank(self, etype):
+        cls, material = {
+            1: (TrussHeat, IsotropicConductivity1D(kappa=1.0, rho=2.0)),
+            2: (PlanarHeat, IsotropicConductivity2D(kappa=1.0, rho=2.0)),
+            3: (SolidHeat, IsotropicConductivity3D(kappa=1.0, rho=2.0)),
+        }[etype.iso_dim]
+        nodes = etype.iso_coords
+        if etype.iso_dim == 1:
+            nodes = torch.hstack([nodes, torch.zeros_like(nodes)])
+        model = cls(nodes, torch.arange(etype.nodes)[None], material)
+        mass = model.integrate_mass()[0]
+
+        xi, w = _gauss(etype)
+        N = etype.N(xi)
+        assert torch.allclose(mass, 2.0 * (w * N.T) @ N, atol=1e-12)
+        assert torch.linalg.matrix_rank(mass) == etype.nodes
+
+    @pytest.mark.parametrize("etype", [Tria1, Tria2, Quad1, Quad2])
+    def test_axisymmetric_element_matrix_is_exact(self, etype):
+        """The radius raises the order of the integrand by one."""
+        nodes = etype.iso_coords + torch.tensor([2.0, 0.0])
+        material = IsotropicConductivity2D(kappa=1.0, rho=2.0)
+        model = AxisymmetricHeat(nodes, torch.arange(etype.nodes)[None], material)
+
+        xi, w = _gauss(etype)
+        N = etype.N(xi)
+        exact = 2.0 * (2 * torch.pi * (xi[:, 0] + 2.0) * w * N.T) @ N
+        assert torch.allclose(model.integrate_mass()[0], exact, atol=1e-10)
+
+    def test_shell_triangle_matches_the_closed_form(self):
+        rho, h, area = 2.0, 0.1, 0.5
+        nodes = torch.tensor([[0.0, 0.0, 0.0], [1.0, 0.0, 0.0], [0.0, 1.0, 0.0]])
+        material = IsotropicElasticityPlaneStress(1000.0, 0.3, rho)
+        shell = Shell(nodes, torch.tensor([[0, 1, 2]]), material, thickness=h)
+
+        inertia = rho * torch.diag(torch.tensor(3 * [h] + 3 * [h**3 / 12]))
+        exact = torch.kron(area / 12 * (torch.ones(3, 3) + torch.eye(3)), inertia)
+        assert torch.allclose(shell.integrate_mass()[0], exact)
 
 
 class TestHeatBoundaryConditions:

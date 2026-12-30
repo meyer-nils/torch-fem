@@ -150,6 +150,26 @@ class Element(ABC):
         """
         pass
 
+    @classproperty
+    def mass_ipoints(cls) -> Tensor:
+        """Integration points of the mass matrix, whose integrand is of higher order.
+
+        Returns:
+            Tensor: Integration points, `ipoints` where that rule is sufficient.
+                *Shape:* `(n_mass_ip, iso_dim)`.
+        """
+        return cls.ipoints
+
+    @classproperty
+    def mass_iweights(cls) -> Tensor:
+        """Integration weights associated with `mass_ipoints`.
+
+        Returns:
+            Tensor: Integration weights.
+                *Shape:* `(n_mass_ip,)`.
+        """
+        return cls.iweights
+
 
 class Bar1(Element):
     """Two-node linear line element.
@@ -187,6 +207,14 @@ class Bar1(Element):
     @classproperty
     def ipoints(cls) -> Tensor:
         return torch.tensor([[0.0]])
+
+    @classproperty
+    def mass_iweights(cls) -> Tensor:
+        return torch.tensor([5.0 / 9.0, 8.0 / 9.0, 5.0 / 9.0])
+
+    @classproperty
+    def mass_ipoints(cls) -> Tensor:
+        return torch.tensor([[-sqrt(0.6)], [0.0], [sqrt(0.6)]])
 
 
 class Bar2(Bar1):
@@ -271,6 +299,18 @@ class Tria1(Element):
     @classproperty
     def ipoints(cls) -> Tensor:
         return torch.tensor([[1.0 / 3.0, 1.0 / 3.0]])
+
+    @classproperty
+    def mass_iweights(cls) -> Tensor:
+        w_1, w_2 = (155 - sqrt(15)) / 2400, (155 + sqrt(15)) / 2400
+        return torch.tensor([9 / 80] + 3 * [w_1] + 3 * [w_2])
+
+    @classproperty
+    def mass_ipoints(cls) -> Tensor:
+        points = [[1 / 3, 1 / 3]]
+        for a in [(6 - sqrt(15)) / 21, (6 + sqrt(15)) / 21]:
+            points += [[a, a], [1 - 2 * a, a], [a, 1 - 2 * a]]
+        return torch.tensor(points)
 
 
 class Tria2(Tria1):
@@ -432,6 +472,16 @@ class Quad2(Quad1):
         N_8 = 2 * (1 - xi_1) * (1 - xi_2) * (1 + xi_2)
         return 0.25 * torch.stack([N_1, N_2, N_3, N_4, N_5, N_6, N_7, N_8], dim=-1)
 
+    @classproperty
+    def mass_iweights(cls) -> Tensor:
+        w = Bar2.mass_iweights
+        return torch.cartesian_prod(w, w).prod(dim=1)
+
+    @classproperty
+    def mass_ipoints(cls) -> Tensor:
+        xi = Bar2.mass_ipoints.ravel()
+        return torch.cartesian_prod(xi, xi)
+
 
 class Tetra1(Element):
     r"""Four-node linear tetrahedral element.
@@ -486,6 +536,15 @@ class Tetra1(Element):
     @classproperty
     def ipoints(cls) -> Tensor:
         return torch.tensor([[0.25, 0.25, 0.25]])
+
+    @classproperty
+    def mass_iweights(cls) -> Tensor:
+        return torch.tensor(4 * [1 / 24])
+
+    @classproperty
+    def mass_ipoints(cls) -> Tensor:
+        a, b = (5 - sqrt(5)) / 20, (5 + 3 * sqrt(5)) / 20
+        return torch.tensor([[a, a, a], [b, a, a], [a, b, a], [a, a, b]])
 
 
 class Tetra2(Tetra1):
@@ -574,6 +633,22 @@ class Tetra2(Tetra1):
                 [0.13819660, 0.13819660, 0.13819660],
             ]
         )
+
+    @classproperty
+    def mass_iweights(cls) -> Tensor:
+        w_1, w_2, w_3 = 0.0187813209530026, 0.0122488405193937, 0.0070910034628469
+        return torch.tensor(4 * [w_1] + 4 * [w_2] + 6 * [w_3])
+
+    @classproperty
+    def mass_ipoints(cls) -> Tensor:
+        points = []
+        for a in [0.3108859192633006, 0.0927352503108912]:
+            b = 1 - 3 * a
+            points += [[a, a, a], [b, a, a], [a, b, a], [a, a, b]]
+        a = 0.0455037041256496
+        b = 0.5 - a
+        points += [[b, a, a], [a, b, a], [a, a, b], [a, b, b], [b, a, b], [b, b, a]]
+        return torch.tensor(points)
 
 
 class Hexa1(Element):
@@ -781,6 +856,16 @@ class Hexa2(Hexa1):
         corners = [N_1, N_2, N_3, N_4, N_5, N_6, N_7, N_8]
         edges = [N_9, N_10, N_11, N_12, N_13, N_14, N_15, N_16, N_17, N_18, N_19, N_20]
         return 0.125 * torch.stack(corners + edges, dim=-1)
+
+    @classproperty
+    def mass_iweights(cls) -> Tensor:
+        w = Bar2.mass_iweights
+        return torch.cartesian_prod(w, w, w).prod(dim=1)
+
+    @classproperty
+    def mass_ipoints(cls) -> Tensor:
+        xi = Bar2.mass_ipoints.ravel()
+        return torch.cartesian_prod(xi, xi, xi)
 
 
 def linear_etype(nodes: Tensor, elements: Tensor) -> type[Element]:

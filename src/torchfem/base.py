@@ -443,8 +443,8 @@ class FEM(ABC):
             Element mass matrix tensor with shape [n_elem, n_dof_elem, n_dof_elem].
         """
         assert self.material is not None
-        N, _, detJ = self.eval_shape_functions(self.etype.ipoints)
-        w = self.etype.iweights.to(detJ)
+        N, _, detJ = self.eval_shape_functions(self.etype.mass_ipoints)
+        w = self.etype.mass_iweights.to(detJ)
         dm = self.compute_m(detJ, self.material.rho)
         m = torch.einsum("i,in,im,ie->enm", w, N, N, dm)
         return torch.kron(m, torch.eye(self.n_dof_per_node).to(m)[None])

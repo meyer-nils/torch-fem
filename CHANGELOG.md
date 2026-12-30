@@ -1,5 +1,10 @@
 # Changelog 
 
+## Unreleased
+
+### Fixed
+- The mass matrix has its own quadrature rule, `mass_ipoints` and `mass_iweights`. The rule of the stiffness left it rank deficient for all elements but `Quad1` and `Hexa1`, so natural frequencies and transient temperatures change for the others.
+
 ## Version 0.16.0 - December 17 2026
 
 ### Added
